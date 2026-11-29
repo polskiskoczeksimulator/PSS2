@@ -30312,7 +30312,7 @@ function venueAthlete(c,x,y,z,angle,kit,idx){
  /* narty oparte o ramię: wygięty dziób */
  var skG2=TGb(),skC=tgCol(idx%2?0xf3c632:0x83b635);
  [-1,1].forEach(function(n){var z0=.27+n*.041,P=[],B=B3(),k,th2=.012,za=z0-.033,zb=z0+.033;
-  for(k=0;k<=10;k++){var yy=.03+2.29*k/10,tip=yy>1.95?.22*Math.pow((yy-1.95)/.37,2):0;P.push([.05+.082*yy+tip,yy])}
+  for(k=0;k<=10;k++){var yy=.03+2.29*k/10,tip=0;P.push([.05+.082*yy+tip,yy])}
   for(k=0;k<P.length-1;k++){var p0=P[k],p1=P[k+1];
    bq(B,[p0[0]-th2,p0[1],za],[p1[0]-th2,p1[1],za],[p1[0]-th2,p1[1],zb],[p0[0]-th2,p0[1],zb],skC,1);
    bq(B,[p0[0]+th2,p0[1],za],[p1[0]+th2,p1[1],za],[p1[0]+th2,p1[1],zb],[p0[0]+th2,p0[1],zb],skC,1);
@@ -30715,8 +30715,7 @@ function mk3(CT,cv){
   var geo=new T.BoxGeometry(2.48,.035,.115,24,1,1),pos=geo.attributes.position,i,x,r;
   for(i=0;i<pos.count;i++){
    x=pos.getX(i);
-   if(x>.5){r=(x-.5)/.74;pos.setY(i,pos.getY(i)+.16*r*r)}
-   else if(x<-1.0){r=(-1.0-x)/.24;pos.setY(i,pos.getY(i)+.025*r*r)}
+   if(x<-1.0){r=(-1.0-x)/.24;pos.setY(i,pos.getY(i)+.025*r*r)}
    if(x>.85)pos.setZ(i,pos.getZ(i)*(1-.4*(x-.85)/.39));
    pos.setY(i,pos.getY(i)+.012*(1-(x/1.24)*(x/1.24)))
   }
@@ -31539,8 +31538,10 @@ function windHtml(w){
  var label=calm?'Brak wiatru':head?'Wiatr pod narty':'Wiatr w plecy',val=calm?'0.0':(head?'−':'+')+f1(a)+' pkt';
  return '<div class="jv-wind" style="--wd:'+dur+'"><svg viewBox="0 0 240 70" role="img" aria-label="'+label+'"><defs><linearGradient id="jvWg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".72"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient></defs><rect width="240" height="70" fill="var(--tv-bg)"/><rect width="240" height="70" fill="url(#jvWg)"/><path d="M0 66 H240" stroke="var(--tv-fg)" stroke-opacity=".18" stroke-width="2"/>'+st+jumper+'</svg><div class="jv-wind-cap"><span>'+label+'</span><em style="color:'+(calm?'var(--tv-fg)':col)+'">'+val+'</em></div></div>'
 }
+/* numer startowy na plastronie = numer z listy startowej 1. serii (w 2. serii nie zmienia się) */
+function firstRoundNo(CT,stage){try{var s0=(CT&&CT.plan&&CT.plan.stages&&CT.plan.stages[0])||stage,k=s0.order.indexOf(stage.owner)+1;if(k<1)k=stage.order.indexOf(stage.owner)+1;return k>0?k:0}catch(e){return 0}}
 function playJump(CT,round,introOnly=false){
- $('jvLight').style.display='block';CT.round=round;var row=CT.row,stage=CT.plan.stages[round-1],s=stage.shot||{dist:CT.G.K},G=CT.G;ST.leadDistance=introOnly?null:stage.target;ST.cutDistance=introOnly?null:stage.cutDistance;ST.bib=stage.bib;try{ST.bibNo=stage.order.indexOf(stage.owner)+1}catch(e){ST.bibNo=0}
+ $('jvLight').style.display='block';CT.round=round;var row=CT.row,stage=CT.plan.stages[round-1],s=stage.shot||{dist:CT.G.K},G=CT.G;ST.leadDistance=introOnly?null:stage.target;ST.cutDistance=introOnly?null:stage.cutDistance;ST.bib=stage.bib;ST.bibNo=firstRoundNo(CT,stage)
  if(ST.raf)cancelAnimationFrame(ST.raf);ST.tok=(ST.tok||0)+1;var tok=ST.tok;var J=buildJump(G,s.dist,s.fall,[CT.res.course,CT.res.date,row.name,round,s.dist].join('|'));ST.J=J;ST.G=G;ST.th=CT.th;ST.fans=CT.fans;ST.host=CT.host;ST.summer=CT.summer;ST.nat=CT.nat;try{ST.gear=window.PSS_GEAR?window.PSS_GEAR.viewerFrom(readP()):null}catch(e){ST.gear=null}ST.cam=null;ST.cm=null;ST.opening=true;ST.view=VIEW;ST.paused=false;$('jvPause').textContent='PAUZA';ST.t=0;ST.shown=false;ST.t0=null;ST.cardHide=false;
  $('jvB1').style.display='none';$('jvB2').style.display='none';$('jvRes').style.display='none';$('jvBar').style.display='none';$('jvJ').style.display='none';$('jvV').style.display='flex';
  var card=$('jvCard'),cw=$('jvCardW');cw.style.display='flex';var fc=$('jvFace');fc.innerHTML='';try{var pp=readP();if(pp&&pp.face&&window.PSS_FACE)fc.innerHTML=window.PSS_FACE.svg(pp.face,{label:'Twarz zawodnika'})}catch(e){}
@@ -54726,7 +54727,7 @@ function frame(now){
   if(st.noTele&&pl.phase==='slide'&&pl.pose)pl.pose=Object.assign({},pl.pose,{tele:0});
   if(st.touch&&!st.fall&&pl.phase==='slide')touchPose(pl,t-J.tLand);
   var roll=0;if(st.phase==='fly'&&pl.phase==='fly'){var f=sm((t-J.tTake)/.35)*(1-sm((t-(J.tLand-.9))/.6));roll=stylePose(pl,st.pit,f,st.wob,t,st.wph)}
-  try{R.render({nat:'POL',t:t,dt:dt,view:trView,pl:pl,J:J,lat:0,roll:roll,bib:(comp&&comp.hud&&comp.hud.bib)||null,gear:gearC})}
+  try{R.render({nat:'POL',t:t,dt:dt,view:trView,pl:pl,J:J,lat:0,roll:roll,bib:(comp&&comp.hud&&comp.hud.bib)||null,bibNo:(comp&&comp.hud&&comp.hud.bibNo)||0,gear:gearC})}
   catch(e){console.warn('Trening (render):',e);R=null;fail('Błąd renderowania sceny 3D.')}
 }
 
@@ -55649,7 +55650,7 @@ async function startSelf(summer){
         var stage=CT.plan.stages[n-1];
         var mj=await new Promise(function(res){
           var ok=tr.startComp({course:course,summer:summer,ovr:ovr,host:document.getElementById('jv'),
-            hud:{round:n,nr:stage.order.indexOf(stage.owner)+1,total:stage.order.length,name:CT.row.name,nation:CT.row.nation,bib:stage.bib||null,face:(p0&&p0.face)||null,toBeat:stage.target,cut:stage.cutDistance,beatFn:beatFnFor(stage,CT.res,course)},
+            hud:{round:n,nr:stage.order.indexOf(stage.owner)+1,bibNo:(function(){try{var s0=CT.plan.stages[0],k=s0.order.indexOf(stage.owner)+1;if(k<1)k=stage.order.indexOf(stage.owner)+1;return k>0?k:0}catch(e){return 0}})(),total:stage.order.length,name:CT.row.name,nation:CT.row.nation,bib:stage.bib||null,face:(p0&&p0.face)||null,toBeat:stage.target,cut:stage.cutDistance,beatFn:beatFnFor(stage,CT.res,course)},
             onJump:function(j){res(j)},onCancel:function(){res(null)}});
           if(!ok)res(null);
         });
@@ -55674,7 +55675,7 @@ async function startSelf(summer){
       var bf=qualBeatFn(resA,course,ovr);
       qualJump=await new Promise(function(res){
         var ok=tr.startComp({course:course,summer:summer,ovr:ovr,host:null,
-          hud:{label:'KWALIFIKACJE',nr:startNr(pA,resA,summer,rowsA),total:rowsA.length,name:pA.name,nation:pA.nation,face:pA.face||null,toBeat:null,cut:bf?1:null,beatFn:bf},
+          hud:{label:'KWALIFIKACJE',nr:startNr(pA,resA,summer,rowsA),bibNo:startNr(pA,resA,summer,rowsA),total:rowsA.length,name:pA.name,nation:pA.nation,face:pA.face||null,toBeat:null,cut:bf?1:null,beatFn:bf},
           onJump:function(j){res(j)},onCancel:function(){res(null)}});
         if(!ok)res(null);
       });
