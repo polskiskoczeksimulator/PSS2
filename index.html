@@ -32142,7 +32142,9 @@ const tvSkins={
  wc:['Puchar Świata','#edf4fc','#102952','#13885a'],
  coc:['Puchar Kontynentalny','#313634','#fff','#65ac66'],
  fis:['FIS / Alpen / ORLEN Cup','#eeede9','#211f22','#c23942'],
- lotow:['MŚ w lotach','#102d58','#fff','#ee554f']
+ lotow:['MŚ w lotach','#102d58','#fff','#ee554f'],
+ rower:['Rower','#050505','#fff','#25d3b0'],
+ falun:['Falun 2015','#1d4f7b','#fff','#ffd22e']
 };
 /* ===== MOTYWY GRAFICZNE: „Rower" (skoki, wyniki, transmisja, symulacja) i „Falun 2015" (tylko pokazywanie/oddawanie skoków) ===== */
 function lnHtml(n){var p=String(n||'Zawodnik').trim().split(/\s+/);return '<span class="nt">'+(p.length>1?safe(p.slice(0,-1).join(' '))+' <b class="ln">'+safe(p[p.length-1])+'</b>':'<b class="ln">'+safe(p[0])+'</b>')+'</span>'}
@@ -45862,6 +45864,7 @@ css+=`
 .pss-skin-btn:focus-visible{outline:2px solid #2878a9;outline-offset:2px}
 .pss-sw{display:inline-block;width:20px;height:11px;border-radius:3px;border:1px solid rgba(0,0,0,.25);flex:none}
 .pss-sw-standard{background:linear-gradient(90deg,#fff 0 34%,#cfe3ee 34% 68%,#587186 68%)}
+.pss-sw-rower{background:linear-gradient(90deg,#25d3b0 0 30%,#050505 30% 72%,#d7ef3a 72%)}
 .pss-sw-malysz{background:linear-gradient(90deg,#101d68 0 30%,#4a4aa8 30% 60%,#3f8ce0 60%)}
 .pss-sw-przelom{background:linear-gradient(90deg,#ffd84d 0 30%,#fff 30% 62%,#14286f 62%)}
 .pss-sw-zlota{background:linear-gradient(90deg,#ffc83a 0 30%,#10265e 30%)}
@@ -45968,6 +45971,27 @@ ${KM('smutne',' td:first-child')}{border-right:2px solid #d6b246!important}
 ${KM('smutne',' td:last-child')}{color:#6b4d00!important}
 `;
 
+/* ---------- ROWER (czarne pola, biały tekst, miętowy numer miejsca; spójne z transmisją „Opcja nr. 10") ---------- */
+css+=`
+${K('rower')}{border-collapse:separate!important;border-spacing:0!important;background:#050505;border:0;border-radius:0;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#fff}
+${K('rower',' th')}{background:#0a0a0a!important;color:#25d3b0!important;border-bottom:2px solid #25d3b0!important;text-transform:uppercase;font-size:.66rem!important;font-weight:700!important;letter-spacing:.08em;text-align:center!important}
+${K('rower',' td')}{background:#050505!important;color:#fff!important;font-weight:400!important;font-size:.95rem!important;text-align:center!important;padding:8px 12px!important;border:0!important;border-bottom:1px solid #262626!important;text-shadow:none!important}
+${K('rower',' td:first-child')}{background:#25d3b0!important;color:#041f19!important;font-weight:800!important;font-size:1.05rem!important;width:46px}
+${K('rower',' td:nth-child(2)')}{text-align:left!important}
+${K('rower',' td.flag')},${K('rower',' td.pss-flag')}{background:#0a0a0a!important}
+${K('rower',' td:last-child')}{background:#0a0a0a!important;font-weight:800!important}
+${K('rower',' td .result-name')}{color:#fff!important}
+${K('rower',' .pss-fn')}{font-weight:400}
+${K('rower',' .pss-sn')}{font-weight:800;text-transform:uppercase}
+${K('rower',' tr.result-player td')}{background:#d7ef3a!important;color:#111!important}
+${K('rower',' tr.result-player td:first-child')}{background:#25d3b0!important;color:#041f19!important}
+${K('rower',' tr.result-player td .result-name')},${K('rower',' tr.result-player td .pss-fn')},${K('rower',' tr.result-player td .pss-sn')}{color:#111!important}
+${K('rower',' tr[class*="dsq"] td')}{opacity:.65}
+${KM('rower')}{box-shadow:0 0 0 1px rgba(214,178,70,.7),inset 0 2px 0 #d6b246}
+${KM('rower',' th')}{color:#f1d58a!important;border-bottom-color:#d6b246!important}
+${KM('rower',' td:first-child')}{border-right:2px solid #d6b246!important}
+`;
+
 /* ---------- MŚ W LOTACH (grafika transmisji FIS: czerwone miejsca, granatowy zawodnik, ciemne pola metrów i punktów) ---------- */
 {
 const FONT='"Bahnschrift","Arial Narrow","Roboto Condensed","Segoe UI",Arial,sans-serif';
@@ -46054,6 +46078,12 @@ SCOPED=false;
       sb:'background:linear-gradient(180deg,#4a4d55,#2b2e34)!important;color:#fff!important;border:3px solid '+B+'!important;text-shadow:0 1px 1px rgba(0,0,0,.5)!important',
       sr:'background:linear-gradient(180deg,#4a4d55,#2b2e34)!important;color:#fff!important;border:3px solid '+R+'!important;text-shadow:0 1px 1px rgba(0,0,0,.5)!important',
       thb:'background:#2b2e34!important;color:#fff!important;box-shadow:inset 0 -3px 0 '+B+'!important',thr:'background:#2b2e34!important;color:#fff!important;box-shadow:inset 0 -3px 0 '+R+'!important'},
+    /* czarne pola z niebieskim / czerwonym paskiem */
+    rower:{
+      b:'border-left:7px solid '+B+'!important;border-bottom:1px solid #262626!important',
+      r:'border-left:7px solid '+R+'!important;border-bottom:1px solid #262626!important',
+      thb:'background:#0a0a0a!important;color:#fff!important;box-shadow:inset 0 -3px 0 '+B+'!important',
+      thr:'background:#0a0a0a!important;color:#fff!important;box-shadow:inset 0 -3px 0 '+R+'!important'},
     /* grafit z niebieskim / czerwonym paskiem */
     smutne:{
       b:'border-left:7px solid '+B+'!important;border-bottom:2px solid #1a1b1e!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.85)!important',
