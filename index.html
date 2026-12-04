@@ -3422,7 +3422,7 @@ window.PSS_WIND={K:K,gen:gen,tfEst:tfEst,zoneState:zoneState,live:live,final:fin
       g+='<rect x="12" y="282" width="54" height="34" rx="6" fill="#16181c" stroke="#000" stroke-width="1.5"/><rect x="18" y="288" width="42" height="9" rx="3" fill="'+acc+'"/><rect x="24" y="302" width="30" height="8" rx="3" fill="#2b2f36"/>';
       return g+'</g>';
     }
-    return '<svg viewBox="0 0 240 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+k.name+'">'+ski(26)+ski(136)+'</svg>';
+    return '<svg viewBox="0 0 240 '+(SKI_IMG[id]?'172':'326')+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+k.name+'">'+ski(26)+ski(136)+'</svg>';
   }
   window.PSS_GEAR={SUITS:SUITS,SKIS:SKIS,BASE_RISK:BASE_RISK,ensure:ensure,risk:risk,equip:equip,expire:expire,viewerFrom:viewerFrom,drawSkiLogo:drawSkiLogo,paintSki:paintSki,skiReady:skiImgReady,suitSvg:suitSvg,skiSvg:skiSvg};
   window.PSS_DSQ={MAX:MAX_DSQ,NPC_RISK:NPC_RISK,mark:mark,apply:apply,isDsq:isDsq,rk:rk,cls:cls,plLabel:plLabel};
@@ -12663,7 +12663,7 @@ simulateDuetEvent=function(player,label,season,majorKind='wc',course){
   function renderGearShop(player,kind){
     const G=window.PSS_GEAR,g=G.ensure(player),items=kind==='suit'?G.SUITS:G.SKIS,cur=kind==='suit'?g.suit:g.ski,owned=kind==='suit'?g.ownedSuits:g.ownedSkis,stat=kind==='suit'?'lot':'wybicie';
     const info=`<div class="gear-info">Szansa dyskwalifikacji Twojego skoczka w konkursie: <strong>${gearPct(G.risk(player))}</strong> (podstawa ${gearPct(G.BASE_RISK)} + ryzyko założonego sprzętu; punkty procentowe się sumują). Bonus do statystyki trwa do końca sezonu: zimowego i następującego po nim letniego. Po tym czasie wraca sprzęt domyślny.</div>`;
-    shopItems.innerHTML=info+items.map((it,i)=>{
+    shopItems.innerHTML=info+items.map((it,i)=>[it,i]).sort((a,b)=>kind==='suit'?a[1]-b[1]:((a[0].price-b[0].price)||(a[1]-b[1]))).map(([it,i])=>{
       const isCur=i===cur,isOwned=owned.includes(i);
       const prev=kind==='suit'?G.suitSvg(i):G.skiSvg(i);
       const colorLine=kind==='suit'?`<span class="gear-color" style="background:${it.color}"></span>kolor: ${escapeHtml(it.colorName)}`:`kolor: ${escapeHtml(it.colorName)}`;
@@ -32073,7 +32073,7 @@ function jumpMarks(j,name,round){
  return j.style==null?[]:judges(j.style,name+j.dist+j.style+round);
 }
 function startList(CT,n,afterPlayer=false){
- root.classList.remove('tv-transition');$('jvBeat').hidden=true;$('jvSkipIntro').hidden=true;
+ root.classList.remove('tv-transition');$('jvBeat').hidden=true;if($('jvWind'))$('jvWind').hidden=true;$('jvSkipIntro').hidden=true;
  $('jvTvPage').hidden=true;$('jvTvSpeed').hidden=true;
  const st=CT.plan.stages[n-1],at=st.order.indexOf(st.owner);
  const rs=$('jvRes');rs.dataset.cup=window.pssCupKey(CT.res);rs.style.display='block';$('jvB1').style.display='none';$('jvV').style.display='none';
@@ -32283,7 +32283,7 @@ var root;
 function mount(CT){
  if(!$('jvCss')){var st=document.createElement('style');st.id='jvCss';st.textContent=CSS;document.head.appendChild(st)}
  root=document.createElement('div');root.id='jv';
- root.innerHTML='<canvas id="jvCv"></canvas><div id="jvLight"></div><i id="jvFlightMarker" aria-hidden="true"></i><section id="jvTvPage" hidden></section><aside id="jvBeat" hidden></aside><output id="jvTvSpeed" hidden></output><div id="jvCardW"><div id="jvFace"></div><div id="jvCard"></div></div><div id="jvJ"></div><div id="jvBar"></div><button class="jv-b" id="jvB1" style="display:none"></button><button class="jv-b" id="jvB2" style="display:none"></button><div id="jvV"><div class="jv-perspectives"><button class="jv-v" id="jvV0" type="button">BOK</button><button class="jv-v" id="jvV1" type="button">TYŁ</button><button class="jv-v" id="jvV2" type="button">POV</button><button class="jv-v" id="jvV3">PRZÓD</button><button class="jv-v" id="jvV4">GÓRA</button><button class="jv-v" id="jvV5">TRYBUNY</button><button class="jv-v" id="jvV6">TRANSMISJA</button><button class="jv-v" id="jvV7">PROFIL</button></div><button class="jv-v" id="jvPause">PAUZA</button><label class="jv-tv-select">Szata transmisji<select id="jvTvSkin"></select></label><label class="jv-tv-select jv-zoom" title="Oddal / przybliż kamerę (dwuklik: środek)">Zoom<span class="jv-zoom-row"><span>−</span><input type="range" id="jvZoom" min="0" max="100" step="1" value="50" aria-label="Zoom kamery"><span>+</span></span></label><button type="button" class="jv-v" id="jvSkipIntro" hidden>POMIŃ WSTĘP</button></div><div id="jvRes"></div>';
+ root.innerHTML='<canvas id="jvCv"></canvas><div id="jvLight"></div><i id="jvFlightMarker" aria-hidden="true"></i><section id="jvTvPage" hidden></section><aside id="jvBeat" hidden></aside><aside id="jvWind" hidden></aside><output id="jvTvSpeed" hidden></output><div id="jvCardW"><div id="jvFace"></div><div id="jvCard"></div></div><div id="jvJ"></div><div id="jvBar"></div><button class="jv-b" id="jvB1" style="display:none"></button><button class="jv-b" id="jvB2" style="display:none"></button><div id="jvV"><div class="jv-perspectives"><button class="jv-v" id="jvV0" type="button">BOK</button><button class="jv-v" id="jvV1" type="button">TYŁ</button><button class="jv-v" id="jvV2" type="button">POV</button><button class="jv-v" id="jvV3">PRZÓD</button><button class="jv-v" id="jvV4">GÓRA</button><button class="jv-v" id="jvV5">TRYBUNY</button><button class="jv-v" id="jvV6">TRANSMISJA</button><button class="jv-v" id="jvV7">PROFIL</button></div><button class="jv-v" id="jvPause">PAUZA</button><label class="jv-tv-select">Szata transmisji<select id="jvTvSkin"></select></label><label class="jv-tv-select jv-zoom" title="Oddal / przybliż kamerę (dwuklik: środek)">Zoom<span class="jv-zoom-row"><span>−</span><input type="range" id="jvZoom" min="0" max="100" step="1" value="50" aria-label="Zoom kamery"><span>+</span></span></label><button type="button" class="jv-v" id="jvSkipIntro" hidden>POMIŃ WSTĘP</button></div><div id="jvRes"></div>';
  document.body.appendChild(root);
  var cv=$('jvCv');function rs(){var d=window.devicePixelRatio||1;cv.width=innerWidth*d;cv.height=innerHeight*d;ST&&(ST.W=cv.width,ST.H=cv.height)}
  ST={cx:cv.getContext('2d'),W:0,H:0,cam:null,cm:null,view:VIEW,CT:CT,dt:0.016};rs();$('jvV0').onclick=function(){setView('side')};$('jvV1').onclick=function(){setView('rear')};$('jvV2').onclick=function(){setView('pov')};cameras.forEach(function(v,i){$('jvV'+i).onclick=function(){setView(v)}});
@@ -32304,8 +32304,8 @@ function playJump(CT,round,introOnly=false){
  $('jvB1').style.display='none';$('jvB2').style.display='none';$('jvRes').style.display='none';$('jvBar').style.display='none';$('jvJ').style.display='none';$('jvV').style.display='flex';
  var card=$('jvCard'),cw=$('jvCardW');cw.style.display='flex';var fc=$('jvFace');fc.innerHTML='';try{var pp=readP();if(pp&&pp.face&&window.PSS_FACE)fc.innerHTML=window.PSS_FACE.svg(pp.face,{label:'Twarz zawodnika'})}catch(e){}
  var sub='<div class="sub">'+round+'. seria · nr '+(stage.order.indexOf(stage.owner)+1)+' / '+stage.order.length+'</div>';
- const beat=$('jvBeat');beat.hidden=introOnly;
- ST.wp=null;if(!beat.hidden){beat.innerHTML='<div class="pw-host"></div>'+(stage.target==null?'':'<small>To beat:</small><b>'+f1(stage.target)+' m</b>');try{ST.wf=window.PSS_WIND.recFor(s,[CT.res.course,CT.res.date,row.name,round,s.dist].join('|'));ST.wp=window.PSS_WIND.mount(beat.querySelector('.pw-host'))}catch(e){console.warn('Wiatr:',e);ST.wp=null}}
+ const beat=$('jvBeat'),wbox=$('jvWind');beat.hidden=introOnly||stage.target==null;wbox.hidden=introOnly;
+ ST.wp=null;if(!introOnly){wbox.innerHTML='<div class="pw-host"></div>';beat.innerHTML=stage.target==null?'':'<small>To beat:</small><b>'+f1(stage.target)+' m</b>';try{ST.wf=window.PSS_WIND.recFor(s,[CT.res.course,CT.res.date,row.name,round,s.dist].join('|'));ST.wp=window.PSS_WIND.mount(wbox.querySelector('.pw-host'))}catch(e){console.warn('Wiatr:',e);ST.wp=null}}
  card.innerHTML='<div class="nm" data-rd="'+round+'">'+(pssBibOn()?'<i class="bib">'+firstRoundNo(CT,stage)+'</i>':'')+'<span>'+nameHtml(row.name)+stage.marks(row)+'</span><span>'+c3(row.nation)+fTag(row.nation,18)+'</span></div>'+sub;
  const pages=introOnly?castPages(CT,stage,round):[],page=$('jvTvPage'),speed=$('jvTvSpeed'),skip=$('jvSkipIntro');
  const next=stage.sequence[stage.playerIndex+1]?.athlete;
@@ -32338,7 +32338,7 @@ function playJump(CT,round,introOnly=false){
   if(!ST.r3)(ST.view==='front'?drawSceneFront:ST.view==='rear'?drawSceneRear:ST.view==='pov'?drawScenePOV:drawScene)(now);ST.raf=requestAnimationFrame(loop)}
  ST.raf=requestAnimationFrame(loop)}
 function showResult(CT,round,s){
- $('jvBeat').hidden=true;if(ST&&ST.sp){try{ST.sp.dispose()}catch(e){}ST.sp=null}
+ $('jvBeat').hidden=true;if($('jvWind'))$('jvWind').hidden=true;var _cw=$('jvCardW');if(_cw)_cw.style.display='none';if(ST)ST.cardHide=true;if(ST&&ST.sp){try{ST.sp.dispose()}catch(e){}ST.sp=null}
  var row=CT.row,bar=$('jvBar'),stage=CT.plan.stages[round-1],place=s.dsq?'DSQ':stage.rank,total=stage.total;
  var cap='<div class="cap">'+round+'. seria · '+(CT.plan.team?'wynik drużyny':'wynik po skoku')+'</div>';
  bar.innerHTML=cap+'<div class="line">'+(pssBibOn()?'<div class="bib">'+firstRoundNo(CT,stage)+'</div>':'')+'<div>'+nameHtml(row.name)+'</div><div>'+c3(row.nation)+fTag(row.nation,22)+'</div><div class="d">'+(s.dsqStart?'NIE WYSTARTOWAŁ':f1(s.dist)+' m')+'</div><div class="tot"><span class="jv-pl jv-o">'+place+'</span><span>'+f1(total)+'</span></div></div>';bar.style.display='block';
@@ -45825,7 +45825,7 @@ const SKINS=[
   ['przelom','PRZEŁOM MAŁYSZA I STOCHA'],
   ['zlota','ZŁOTA ERA'],
   ['smutne','SMUTNE CZASY'],
-  ['rower','OPCJA NR. 10'],
+  ['rower','ROWER'],
   ['lotow','MŚ W LOTACH']
 ];
 const IDS=SKINS.map(s=>s[0]);
@@ -55952,6 +55952,22 @@ S .sn,S .ln{font-weight:800}
 @media(max-height:640px){#jv[data-tv-layout=rower] #jvBeat,#jv[data-tv-layout=falun] #jvBeat{zoom:.62}}
 @media(max-height:460px){#jv[data-tv-layout=rower] #jvBeat,#jv[data-tv-layout=falun] #jvBeat{zoom:.5}}
 </style>
+<style id="pss-wind-split-v36">
+/* ===== v36: plansza wiatru oddzielona od „To beat”, większa, w prawym dolnym rogu ===== */
+#jv #jvWind{position:absolute;right:2.5%;bottom:5%;top:auto;left:auto;z-index:11;width:min(420px,48vw);pointer-events:none}
+#jv #jvWind[hidden]{display:none!important}
+#jv #jvWind .pw-host{width:100%}
+#jv #jvWind .pw{width:100%;box-sizing:border-box;padding:10px 14px 12px;font-size:16px;border-radius:4px 4px 0 0}
+#jv #jvWind .pw-t{font-size:14px}
+#jv #jvWind .pw-avg{font-size:32px}
+#jv #jvWind .pw-sub{font-size:16px;margin-bottom:4px}
+#jv #jvWind .pw-live{font-size:12px}
+#jv #jvBeat:empty{display:none!important}
+@media(max-width:700px){#jv #jvWind{width:min(340px,62vw)}}
+@media(max-height:560px){#jv #jvWind{zoom:.75;bottom:3%}}
+@media(max-height:420px){#jv #jvWind{zoom:.6}}
+</style>
+
 <style>
 #careerScreen.show{display:block;overflow-y:auto;overflow-x:hidden}
 #careerScreen .career-wrap{display:block;height:auto;max-height:none}
@@ -57372,7 +57388,7 @@ function renderCompHud(){
     if(fd&&window.PSS_FACE&&window.PSS_FACE.svg)faceH=window.PSS_FACE.svg(fd,{label:'Twarz zawodnika'});
   }catch(e){}
   el.innerHTML='<div id="trCompCardW"><div id="trCompFace">'+faceH+'</div><div class="ch-card"><div class="ch-nm"'+(h.round?' data-rd="'+h.round+'"':'')+'>'+(pssBibOn()?'<i class="bib">'+(h.bibNo||h.nr||'')+'</i>':'')+'<span>'+(function(n){var p=String(n||'').trim().split(/\s+/);return p.length>1?esc(p.slice(0,-1).join(' '))+' <b class="sn">'+esc(p[p.length-1].toUpperCase())+'</b>':'<b class="sn">'+esc(String(n||'').toUpperCase())+'</b>'})(nm)+'</span><span><em class="cc">'+esc(String(h.nation?(jv&&jv.c3?jv.c3(h.nation):h.nation):'').toUpperCase())+'</em>'+flagH+'</span></div><div class="ch-sub">'+(h.label||((h.round||1)+'. seria'))+' · nr '+(h.nr||1)+' / '+(h.total||1)+'</div></div></div>'
-   +'<aside id="jvBeat">'+windH+(tb!=null?'<small>To beat:</small><b class="pw-tb">'+Number(tb).toFixed(1)+' m</b>':'')+(cu!=null?'<small>Awans od:</small><b class="pw-cu">'+Number(cu).toFixed(1)+' m</b>':'')+'</aside>';
+   +'<aside id="jvWind">'+windH+'</aside><aside id="jvBeat">'+(tb!=null?'<small>To beat:</small><b class="pw-tb">'+Number(tb).toFixed(1)+' m</b>':'')+(cu!=null?'<small>Awans od:</small><b class="pw-cu">'+Number(cu).toFixed(1)+' m</b>':'')+'</aside>';
   try{var _wh=el.querySelector('.pw-host');if(_wh&&st&&st.wf){st.wp=PSS_WIND.mount(_wh);st.wpts=null;windShow(PSS_WIND.zoneState(st.wf,st.t,st.J,st.wx,1))}}catch(e){console.warn('Wiatr:',e)}
   var orig=document.getElementById('jvTvSkin');
   if(orig){
