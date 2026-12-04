@@ -19187,7 +19187,7 @@ function PSS_prankClick(e){
 let PSS6_VIEW_NATION=null,PSS6_FOREIGN_VIEW=false;
 function PSS6_squadTable(title,arr){
   const ownSquad=(arr||[]).some(a=>a&&a.player);
-  return `<article class="pss6-squad"><h3>${title}</h3>${window.PSSCoaches?window.PSSCoaches.card(title,PSS6_FOREIGN_VIEW?PSS6_VIEW_NATION:undefined):''}${PSS6_FOREIGN_VIEW?'':PSS_talkButton(title)}${arr.length?`<div class="result-table-wrap"><table class="result-table pss6-squad-table"><thead><tr><th>Zawodnik</th><th>Wiek</th><th>OVR</th><th>Mocna strona</th><th>Słaba strona</th><th>Zainteresowanie</th>${ownSquad?'<th></th>':''}</tr></thead><tbody>${arr.map(a=>{const pr=PSS6_randomProfile(a);return `<tr class="${a.player?'result-player':''}"><td><strong>${escapeHtml(a.name)}</strong></td><td>${Number.isFinite(Number(a.age))?Number(a.age):'—'}</td><td>${Number.isFinite(Number(a.ovr))?Math.round(Number(a.ovr)):'—'}</td><td>${escapeHtml(pr.strong)}</td><td>${escapeHtml(pr.weak)}</td><td>${escapeHtml(pr.interest)}</td>${ownSquad?PSS_prankCell(a):''}</tr>`;}).join('')}</tbody></table></div>`:'<p class="result-summary">Brak zawodników.</p>'}</article>`;
+  return `<article class="pss6-squad"><h3>${title}</h3>${window.PSSCoaches?window.PSSCoaches.card(title,PSS6_FOREIGN_VIEW?PSS6_VIEW_NATION:undefined):''}${PSS6_FOREIGN_VIEW?'':PSS_talkButton(title)}${arr.length?`<div class="result-table-wrap"><table class="result-table pss6-squad-table"><thead><tr><th>Zawodnik</th><th>Wiek</th><th>OVR</th><th>Forma</th><th>Mocna strona</th><th>Słaba strona</th><th>Zainteresowanie</th>${ownSquad?'<th></th>':''}</tr></thead><tbody>${arr.map(a=>{const pr=PSS6_randomProfile(a);return `<tr class="${a.player?'result-player':''}"><td><strong>${escapeHtml(a.name)}</strong></td><td>${Number.isFinite(Number(a.age))?Number(a.age):'—'}</td><td>${Number.isFinite(Number(a.ovr))?Math.round(Number(a.ovr)):'—'}</td><td>${(window.__PSS_NPC_FORM&&window.__PSS_NPC_FORM.cell)?window.__PSS_NPC_FORM.cell(a):'—'}</td><td>${escapeHtml(pr.strong)}</td><td>${escapeHtml(pr.weak)}</td><td>${escapeHtml(pr.interest)}</td>${ownSquad?PSS_prankCell(a):''}</tr>`;}).join('')}</tbody></table></div>`:'<p class="result-summary">Brak zawodników.</p>'}</article>`;
 }
 /* Kadry innych krajów (tylko podgląd): bez generowania nowych zawodników i bez zawodnika gracza. */
 function PSS6_foreignSquadRows(player,nation){
@@ -19691,7 +19691,7 @@ pss6Style.textContent=`
 .ovr-badge>div{-webkit-text-stroke:0!important;text-shadow:none!important;box-shadow:none!important;background:transparent!important}
 .ovr-badge>div:first-child,.ovr-badge>div:last-child{box-shadow:none!important;background:transparent!important}
 .career-tools{grid-template-columns:repeat(4,minmax(118px,1fr))!important;width:min(720px,100%)!important}
-.pss6-squad{margin:0 0 18px}.pss6-squad-table{min-width:1080px}.pss6-squad-table:has(.pss-prank-cell){min-width:1300px}.pss6-detail-table{min-width:1500px}.pss6-wjc-team{min-width:1500px}.pss6-jump-cell{display:grid;gap:2px;line-height:1.25;font-size:.73rem;text-align:left}.pss6-jump-cell strong{font-size:.9rem;color:#1f5e88}.pss6-jump-cell span{color:#60798b}.pss6-jump-cell b{color:#244f69;margin-top:2px}
+.pss6-squad{margin:0 0 18px}.pss6-squad-table{min-width:1180px}.pss6-squad-table:has(.pss-prank-cell){min-width:1300px}.pss6-detail-table{min-width:1500px}.pss6-wjc-team{min-width:1500px}.pss6-jump-cell{display:grid;gap:2px;line-height:1.25;font-size:.73rem;text-align:left}.pss6-jump-cell strong{font-size:.9rem;color:#1f5e88}.pss6-jump-cell span{color:#60798b}.pss6-jump-cell b{color:#244f69;margin-top:2px}
 @media(max-width:760px){.career-tools{grid-template-columns:repeat(2,minmax(110px,1fr))!important;width:100%!important}}
 `;
 document.head.appendChild(pss6Style);
@@ -59321,6 +59321,193 @@ window.PSS_PLAYMODE={modes:MODES,info:INFO,get:current,set:setMode,tick:tick,sta
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 
+</script>
+
+<script id="pss-npc-form">
+/* ===== FORMA NPC ===== Ten sam mechanizm co u skoczka gracza: poziomy 0-8, pasek 0-9 pkt,
+   punkty za miejsce w konkursie indywidualnym, modyfikator doliczany do OVR (effectiveAthleteOvr).
+   Forma NPC jest sezonowa i nietrwała – nie zmienia bazowego OVR zawodnika. */
+(function(){
+ 'use strict';
+ if(window.__PSS_NPC_FORM)return;
+ var LV=[
+  {n:'Adam Małysz 2001-2003',l:'doskonała',c:'#145A32',m:4},
+  {n:'Stoch pod koniec sezonu 2017/18',l:'świetna',c:'#27AE60',m:3},
+  {n:'Tomasiak na igrzyskach',l:'bardzo dobra',c:'#82E0AA',m:2},
+  {n:'Maciej Kot gdyby go nie skręcało',l:'dobra',c:'#B8C84C',m:1},
+  {n:'Polski skoczek po sezonie życia',l:'przeciętna',c:'#F1C40F',m:0},
+  {n:'Kamil Waszek gdy skoki w konkursie',l:'kiepska',c:'#F5B041',m:-1},
+  {n:'Olek Zniszczoł w kadrze Maciusiaka',l:'zła',c:'#E76F51',m:-2},
+  {n:'Polska drużyna Kuusamo 2012',l:'bardzo zła',c:'#8E2C2C',m:-4},
+  {n:'Robert Mateja na filmikach z memów',l:'fatalna',c:'#4A1111',m:-6}
+ ];
+ var DEF=4,THR=9,CAP=3000;
+ var NON_IND={team:1,duet:1,majorteam:1,duetmajor:1,tcssummary:1,wjcteam:1};
+ var KNOWN={regular:1,majorindividual:1,tcsround:1,polishchampionship:1,wjcindividual:1};
+ var rosters={},rosterKeys=[];
+ function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
+ function asInt(v,f){var n=Number(v);return isFinite(n)?Math.trunc(n):f}
+ function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ function norm(a){a.formLevel=clamp(asInt(a.formLevel,DEF),0,8);var mp=a.formLevel===0?9:8;a.formPoints=clamp(asInt(a.formPoints,0),0,mp);return a}
+ function ptsForRank(rank){
+  var f=window.__PSS_FORM_POINTS_FOR_RANK;if(typeof f==='function')return f(rank);
+  var r=Number(rank);if(!isFinite(r)||r<1)return 0;
+  return r===1?3:r<=3?2:r<=10?1:r<=20?0:r<=30?-1:r<=40?-2:-3;
+ }
+ /* identyczna logika jak changeForm() skoczka gracza */
+ function change(a,delta){
+  norm(a);var level=a.formLevel,points=a.formPoints,n=Math.trunc(Number(delta)||0);
+  if(n>0){points+=n;while(points>=THR&&level>0){points-=THR;level--}points=clamp(points,0,level===0?9:8)}
+  else if(n<0){var next=points+n;
+   if(next>0)points=next;
+   else if(next<0&&level<8){level++;points=9+next}
+   else if(next===0&&level<8){level++;points=0}
+   else{level=8;points=Math.max(0,next)}
+   points=clamp(points,0,level===0?9:8)}
+  a.formLevel=clamp(level,0,8);a.formPoints=clamp(points,0,a.formLevel===0?9:8);
+ }
+ function key(name,nation){return String(name||'').trim().toLowerCase()+'|'+String(nation||'').trim().toUpperCase()}
+ function isDsq(row){
+  try{if(window.PSS_DSQ&&typeof window.PSS_DSQ.isDsq==='function'&&window.PSS_DSQ.isDsq(row))return true}catch(e){}
+  return !!(row&&(row.dsq||(row.s1&&row.s1.dsq)||(row.s2&&row.s2.dsq)));
+ }
+ function indexWorld(player){
+  var by={},byId={};
+  (Array.isArray(player.world)?player.world:[]).forEach(function(a){
+   if(!a||a.id==='PLAYER'||a.player)return;
+   by[key(a.name,a.nation)]=a;if(a.id!=null)byId[String(a.id)]=a;
+  });
+  return {by:by,byId:byId};
+ }
+ function individual(r){
+  if(!r||r.missed||!Array.isArray(r.rows)||!r.rows.length)return false;
+  var t=String(r.type||'').toLowerCase();
+  if(NON_IND[t])return false;
+  if(!KNOWN[t]&&!(r.course&&r.hillType))return false;
+  return true;
+ }
+ function processNpc(player){
+  if(!player||!Array.isArray(player.careerResults)||!Array.isArray(player.world))return;
+  var res=player.careerResults;
+  if(!Array.isArray(player.__pssNpcFormDone))player.__pssNpcFormDone=[];
+  var done=player.__pssNpcFormDone;
+  if(!player.__pssNpcFormInit){
+   /* bez naliczania wstecz po aktualizacji gry */
+   res.forEach(function(r){if(r&&r.id)done.push(String(r.id))});
+   player.__pssNpcFormInit=true;
+  }
+  var doneSet=null,idx=null;
+  for(var i=res.length-1;i>=0;i--){
+   var r=res[i];if(!r||!r.id)continue;
+   var rs=Number(r.season);
+   if(isFinite(rs)&&rs<Number(player.season))break;
+   if(!doneSet)doneSet=new Set(done);
+   var id=String(r.id);if(doneSet.has(id))continue;
+   doneSet.add(id);done.push(id);
+   if(!individual(r))continue;
+   if(!idx)idx=indexWorld(player);
+   var seen={},ranked=0;
+   r.rows.forEach(function(row){
+    if(!row||row.player)return;
+    var k=key(row.name,row.nation);seen[k]=1;
+    var a=idx.by[k];if(!a)return;
+    var rank=Number(row.rank);var d=isDsq(row)?-3:ptsForRank(rank);
+    if(!isDsq(row)&&!(rank>0))return;
+    change(a,d);ranked++;
+   });
+   /* reszta stawki (poza pierwszą trzydziestką) – jeśli znamy skład, dostaje punkty za miejsca 31+ */
+   var ro=rosters[id];
+   if(ro&&ro.length){
+    var rest=ro.filter(function(x){return !seen[key(x.name,x.nation)]}).sort(function(a,b){return Number(b.ovr)-Number(a.ovr)});
+    var base=Math.max(30,r.rows.filter(function(x){return x&&!x.player&&Number(x.rank)>0}).length);
+    rest.forEach(function(x,j){
+     var a=idx.byId[String(x.id)]||idx.by[key(x.name,x.nation)];if(!a)return;
+     change(a,ptsForRank(base+1+j));
+    });
+    delete rosters[id];
+   }
+  }
+  if(done.length>CAP)player.__pssNpcFormDone=done.slice(-CAP);
+ }
+ function resetNpc(player,keepForm){
+  if(keepForm)return; /* po lecie forma z końca lata jest wyjściowa na zimę */
+  (Array.isArray(player.world)?player.world:[]).forEach(function(a){if(a){a.formLevel=DEF;a.formPoints=0}});
+ }
+ /* komórka tabeli KADRY – gracz bierze formę z własnego zapisu, NPC z obiektu zawodnika */
+ function cell(a){
+  var src=a;
+  if(a&&a.player){try{var p=window.loadPlayer&&window.loadPlayer();if(p)src=p}catch(e){}}
+  var lvl=clamp(asInt(src&&src.formLevel,DEF),0,8);
+  var mp=lvl===0?9:8,pts=clamp(asInt(src&&src.formPoints,0),0,mp);
+  var d=LV[lvl];
+  var mod=d.m>0?'+'+d.m:String(d.m);
+  var title=esc(d.n+' · '+pts+'/9 pkt · modyfikator OVR '+mod);
+  return '<span class="pss-npcform" title="'+title+'" style="--pf:'+d.c+'">'
+   +'<b>'+esc(d.l)+'</b><i>'+mod+' OVR</i>'
+   +'<span class="pss-npcform-bar"><span style="width:'+Math.round(pts/THR*100)+'%"></span></span>'
+   +'<small>'+pts+'/9</small></span>';
+ }
+ var st=document.createElement('style');
+ st.textContent='.pss-npcform{display:grid;gap:2px;min-width:104px;padding:3px 7px;border-left:4px solid var(--pf);border-radius:6px;background:rgba(0,0,0,.035);line-height:1.15;text-align:left}'
+  +'.pss-npcform b{font-size:.78rem;color:var(--pf);filter:brightness(.78)}'
+  +'.pss-npcform i{font-style:normal;font-size:.66rem;font-weight:900;color:#60798b}'
+  +'.pss-npcform-bar{display:block;height:5px;border-radius:99px;background:#e7eef2;overflow:hidden}'
+  +'.pss-npcform-bar>span{display:block;height:100%;background:var(--pf);border-radius:99px}'
+  +'.pss-npcform small{font-size:.62rem;font-weight:900;color:#6a8191}';
+ document.head.appendChild(st);
+ window.__PSS_NPC_FORM={cell:cell,process:processNpc,levels:LV};
+
+ function install(){
+  var ok=true;
+  if(typeof window.makeFieldFromWorld==='function'){
+   if(!window.makeFieldFromWorld.__npcf){
+    var bm=window.makeFieldFromWorld;
+    var nm=function(){var f=bm.apply(this,arguments);try{if(Array.isArray(f))window.__pssLastField=f}catch(e){}return f};
+    nm.__npcf=1;window.makeFieldFromWorld=nm;
+   }
+  }else ok=false;
+  if(typeof window.simulateCompetition==='function'){
+   if(!window.simulateCompetition.__npcf){
+    var bc=window.simulateCompetition;
+    var nc=function(){
+     window.__pssLastField=null;
+     var r=bc.apply(this,arguments);
+     try{var f=window.__pssLastField;
+      if(r&&r.id&&Array.isArray(f)){
+       rosters[r.id]=f.filter(function(x){return x&&!x.player&&x.id!=null}).map(function(x){return {id:x.id,name:x.name,nation:x.nation,ovr:x.ovr}});
+       rosterKeys.push(r.id);
+       while(rosterKeys.length>40)delete rosters[rosterKeys.shift()];
+      }}catch(e){}
+     return r;
+    };
+    nc.__npcf=1;window.simulateCompetition=nc;
+   }
+  }else ok=false;
+  if(typeof window.persist==='function'){
+   if(!window.persist.__npcf){
+    var bp=window.persist;
+    var np=function(p){try{processNpc(p)}catch(e){console.warn('Forma NPC:',e)}return bp.apply(this,arguments)};
+    np.__npcf=1;window.persist=np;
+   }
+  }else ok=false;
+  if(typeof window.finalizeSeason==='function'){
+   if(!window.finalizeSeason.__npcf){
+    var bf=window.finalizeSeason;
+    var nf=function(p){
+     var wasSummer=String(p&&p.seasonPhase||'winter').toLowerCase()==='summer';
+     try{processNpc(p)}catch(e){}
+     var out=bf.apply(this,arguments);
+     try{if(out&&p)resetNpc(p,wasSummer)}catch(e){}
+     return out;
+    };
+    nf.__npcf=1;window.finalizeSeason=nf;
+   }
+  }else ok=false;
+  return ok;
+ }
+ var tries=0;
+ if(!install()){var t=setInterval(function(){tries++;if(install()||tries>40)clearInterval(t)},250)}
+})();
 </script>
 </body>
 </html>
