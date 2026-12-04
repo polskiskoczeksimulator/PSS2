@@ -59068,8 +59068,8 @@ var KEY='pssPlayMode';
 var INFO={
  interaktywny:{title:'interaktywny',tag:'Pełna kontrola',short:'Wszystkie decyzje i wydarzenia, jak dotychczas.',
   desc:'Gra działa tak jak do tej pory: planujesz kalendarz, wybierasz trening i sponsora, podejmujesz decyzje w wydarzeniach losowych i sam prowadzisz sezon konkurs po konkursie.'},
- szybki:{title:'szybki',tag:'Jedna decyzja na sezon',short:'Tylko trening przed sezonem – reszta automatycznie.',
-  desc:'Przed każdym sezonem podejmujesz tylko jedną decyzję: wybierasz atrybut do treningu. Kalendarz, sponsora, wydarzenia losowe i całą symulację sezonu gra załatwia za Ciebie.'},
+ szybki:{title:'szybki',tag:'Kilka wyborów przed sezonem',short:'Sponsor, trening, opcjonalny rywal i jedno zdarzenie losowe – reszta automatycznie.',
+  desc:'Przed każdym sezonem wybierasz sponsora, atrybut do treningu, opcjonalnie rywala i podejmujesz jedną decyzję w zdarzeniu losowym. Kalendarz i całą symulację sezonu gra załatwia za Ciebie.'},
  turbo:{title:'turbo',tag:'Pełna automatyzacja',short:'Bez decyzji – tylko wyniki konkursów.',
   desc:'W pełni automatyczna kariera: żadnych decyzji, wydarzeń ani wyborów. Gra sama trenuje, wybiera sponsora i symuluje wyniki sezon po sezonie aż do końca kariery.'}
 };
@@ -59106,8 +59106,21 @@ function wrapPersistence(){
  /* w trybach szybki/turbo nie ma wydarzeń-decyzji (pomijane automatycznie) */
  if(typeof window.pickSeasonEvent==='function'&&!window.pickSeasonEvent.__pm){
   var bk=window.pickSeasonEvent;
-  var nk=function(pl){if(modeOf(pl)!=='interaktywny')return null;return bk.apply(this,arguments)};
+  var nk=function(pl){var md=modeOf(pl);if(md==='interaktywny')return bk.apply(this,arguments);
+   if(md!=='szybki')return null;
+   /* szybki: dokładnie jedno zdarzenie losowe na sezon zimowy, przed pierwszym konkursem */
+   if(!pl||pl.seasonPhase==='summer'||Number(pl.simulationCursor||0)!==0||pl.pmQuickEvKey===pl.season)return null;
+   var ev=bk.apply(this,arguments);if(ev)pl.pmQuickEvKey=pl.season;return ev};
   nk.__pm=1;window.pickSeasonEvent=nk;
+ }
+ /* szybki: slot na zdarzenie zawsze przed 1. konkursem (cursor 0) */
+ if(typeof window.buildEventTargets==='function'&&!window.buildEventTargets.__pm){
+  var bt=window.buildEventTargets;
+  var nt=function(pl){var r=bt.apply(this,arguments);
+   try{if(pl&&modeOf(pl)==='szybki'&&pl.seasonPhase!=='summer'&&pl.pmQuickEvKey!==pl.season){
+    var t=Array.isArray(pl.eventTargets)?pl.eventTargets:[];if(t.indexOf(0)<0)pl.eventTargets=[0].concat(t)}}catch(e){}
+   return r};
+  nt.__pm=1;window.buildEventTargets=nt;
  }
 }
 /* ---------- UI: karty trybów (kreator + panel ustawień) ---------- */
@@ -59176,7 +59189,7 @@ function refreshUI(){
  var chip=document.getElementById('pssPmChip');
  var p=player();var live=m!=='interaktywny'&&hasCareer(p)&&!p.careerFinished;
  if(live&&!chip)buildChip();chip=document.getElementById('pssPmChip');
- if(chip){chip.style.display=live?'flex':'none';var t=chip.querySelector('span');if(t)t.textContent='Tryb: '+m+(window.__pmPaused?' — pauza po sezonie':(m==='szybki'?' — wybierz trening':' — symulacja trwa'))}
+ if(chip){chip.style.display=live?'flex':'none';var t=chip.querySelector('span');if(t)t.textContent='Tryb: '+m+(window.__pmPaused?' — pauza po sezonie':(m==='szybki'?' — wybierz sponsora i trening':' — symulacja trwa'))}
 }
 function buildChip(){
  var c=document.createElement('div');c.id='pssPmChip';c.innerHTML='<i></i><span></span><button type="button">tryb interaktywny</button>';
@@ -59212,7 +59225,11 @@ function tick(){
  var did=false,e;
  /* 1) okna modalne i ekrany decyzyjne (kolejno; pierwszy pasujący, który coś kliknie) */
  if(!did&&(e=q('#pssFormChangeClose')))did=click(e,'form-change');
- if(!did&&(e=q('#pssRivDecline')))did=click(e,'rivalry-decline');
+ var quick=(m==='szybki');
+ if(!did&&(e=q('#pssRivFinalContinue')))did=click(e,'rivalry-final-continue');
+ /* szybki: rywalizacja jest opcjonalna i wybiera ją gracz; pozostałe tryby odrzucają ją automatycznie */
+ if(!did&&quick&&q('#pssRivalryOverlay.show')){idle=0;refreshUI();return}
+ if(!did&&!quick&&(e=q('#pssRivDecline')))did=click(e,'rivalry-decline');
  var ov=document.getElementById('seasonEventOverlay');
  if(!did&&ov&&vis(ov)&&ov.classList.contains('show')){
   /* Mistrzostwa Polski/krajowe działają w tym samym oknie: symulacja -> wyniki (DALEJ) -> jednorazowa decyzja -> DALEJ */
@@ -59222,9 +59239,11 @@ function tick(){
    try{var fp=player();if(fp&&!fp.postMpMurankaDecisionSeen){fp.postMpMurankaDecisionSeen=true;window.persist(fp)}}catch(x){}
    did=click(e,'mp-results-next');
   }
-  else if((e=q('#pss5MpContinue, #pss5MpPostContinue, #eventContinueBtn')))did=click(e,'event-continue');
+  else if((e=q('#pss5MpContinue, #pss5MpPostContinue')))did=click(e,'event-continue');
+  else if((e=q('#eventContinueBtn'))){if(quick){idle=0;return} did=click(e,'event-continue')} /* szybki: gracz czyta skutek decyzji */
   else{
    var opts=qa('#seasonEventOverlay .event-choice');
+   if(opts.length&&quick){idle=0;refreshUI();return} /* szybki: jedną decyzję podejmuje gracz */
    if(opts.length)did=click(neutralOption(p,opts),'event-option');
    else if((e=q('#seasonEventOverlay .event-btn, #seasonEventOverlay button')))did=click(e,'overlay-continue'); /* ekran wyników/informacji bez wyboru (np. MŚ juniorów) */
   }
@@ -59235,7 +59254,10 @@ function tick(){
   else if((e=q('#pssCalPlan [data-act="ok"]'))){window.__pmCalDone=0;did=click(e,'calendar-ok')}
  }
  if(!did&&(e=q('[data-sp="fast"]')))did=click(e,'speed-fast');
- if(!did&&q('#sponsorScreen')&&(e=bestSponsor(p)))did=click(e,'sponsor');
+ if(!did&&q('#sponsorScreen')){
+  if(quick){idle=0;refreshUI();return} /* szybki: sponsora wybiera gracz */
+  if((e=bestSponsor(p)))did=click(e,'sponsor');
+ }
  /* pauza po zakończeniu każdego sezonu (letniego i zimowego) – czas na przejrzenie wyników */
  var endKey=null;
  if(!did&&(q('#newSeasonDirect')||q('#finishSummerDirect')))endKey=p.season+'|'+(p.seasonPhase==='summer'?'summer':'winter');
@@ -59251,7 +59273,7 @@ function tick(){
   var summer=p.seasonPhase==='summer',needTrain=summer?!p.summerTrainingUsed:!p.trainingUsed;
   if(needTrain&&tr.length){
    if(m==='turbo'||summer){did=click(weakestTraining(p,tr),'training')}
-   else{idle=0;refreshUI();return} /* szybki: gracz wybiera jedną decyzję – trening */
+   else{idle=0;refreshUI();return} /* szybki: gracz sam wybiera atrybut do treningu */
   }
  }
  if(!did&&(e=q('#pss5SimulateMp')))did=click(e,'polish-champs');
