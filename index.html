@@ -28809,6 +28809,80 @@ function stairsDeck(c,side,col){var T0=c.T0,P1=c.P1,z=side*3.2,m=c.M(col),g=c.ma
  for(var k=0;k<rp.length-1;k++)c.beam(rp[k],rp[k+1],.07,g)}
 function wallDeck(c,side,col,h){var T=c.T,m=c.M(col);c.inSegs(5).forEach(function(sg){var g=new T.Group();g.position.copy(sg.m);g.rotation.z=sg.an;c.sc.add(g);c.bx(sg.l,h,.25,m,0,h/2-.3,side*2.2,g)})}
 function tallTower(c,w,d,col,x){var g=c.gy(x,0),H=c.T0.y+3.5-g;c.bx(w,H,d,c.M(col),x,g+H/2,0);return{g:g,H:H}}
+/* ===== WISŁA: stadion w kształcie podkowy wg zdjęć referencyjnych =====
+   dwie trybuny boczne (lewa wyższa, z białym dachem i ścianą tylną, prawa niższa z niebieskim pasem),
+   łukowa trybuna końcowa z dachem, kabina prasowa z zielonymi oknami, flagi, reflektory i napis WISŁA na wybiegu */
+function wsInfo(c){var xs=c.G.xs,n=c.G.n,xe=c.G.xEnd/U3,z0=c.hw+6,R=z0/Math.sin(1.17),xc=xe-R-9;
+ function sAt(x){var i=0;while(i<n-1&&xs[i]/U3<x)i++;return i*.5}
+ return{xe:xe,z0:z0,R:R,xc:xc,sAt:sAt,sL:sAt(xc+R*Math.cos(1.25)+.4),sR:sAt(xc+R*Math.cos(1.17)+.4)}}
+function wsQ(B,a,b,d,e){var n=B.P.length/3;[a,b,d,e].forEach(function(v){B.P.push(v[0],v[1],v[2])});B.I.push(n,n+1,n+2,n,n+2,n+3)}
+function wsMesh(c,B,col,extra){if(!B.I.length)return null;var T=THREE,g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(B.P,3));g.setIndex(B.I);g.computeVertexNormals();
+ var o=new T.Mesh(g,c.M(col,Object.assign({side:T.DoubleSide},extra||{})));c.sc.add(o);return o}
+function wsDots(){if(wsDots.m)return wsDots.m;var cv=document.createElement('canvas');cv.width=256;cv.height=192;var g=cv.getContext('2d');g.fillStyle='#15181c';g.fillRect(0,0,256,192);
+ for(var i=0;i<4;i++)for(var j=0;j<3;j++){g.fillStyle='#fffbe8';g.beginPath();g.arc(36+i*61,34+j*62,19,0,6.283);g.fill()}
+ return wsDots.m=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)})}
+function wsFlood(c,x,z,h){var g=c.gy(x,z),sd=z>0?1:-1,bk=c.M(0x15181c);c.bx(.4,h,.4,c.mats.steel,x,g+h/2,z);c.bx(3.8,2.8,.45,bk,x,g+h+1.2,z);c.bx(3.5,2.5,.06,wsDots(),x,g+h+1.2,z-sd*.26)}
+/* trybuna boczna: dach, ściana tylna, pilastry; zwraca funkcję wysokości tylnej krawędzi dachu */
+function wsSide(c,o){var hw=c.hw,sd=o.side,T=o.T,off=o.off,tf=o.tf,clr=o.clr||3.5,S=[],s,k,
+ zt=function(t){return sd*(hw+off+t*1.35)},zf=sd*(hw+off+tf*1.35-.675),zb=sd*(hw+off+(T-1)*1.35+.675),zo=zb+sd*.9,
+ B={P:[],I:[]},W={P:[],I:[]},ST={P:[],I:[]},G={P:[],I:[]};
+ for(s=o.s0;s<o.s1;s+=3)S.push(s);S.push(o.s1);
+ var sm=S.map(function(q){return{x:X3(c,q),yp:Y3(c,q)}});
+ function tt(m,t){return Math.max(m.yp,c.gy(m.x,zt(t)))+.6+t*.6-.05}
+ var yF=sm.map(function(m){return tt(m,tf)+clr}),yB=sm.map(function(m){return tt(m,T-1)+clr+.2});
+ for(k=0;k<sm.length-1;k++){var xa=sm[k].x,xb=sm[k+1].x;if(xb-xa<.05)continue;
+  wsQ(B,[xa,yF[k],zf],[xa,yB[k],zo],[xb,yB[k+1],zo],[xb,yF[k+1],zf]);
+  wsQ(B,[xa,yF[k]-.3,zf],[xa,yB[k]-.3,zo],[xb,yB[k+1]-.3,zo],[xb,yF[k+1]-.3,zf]);
+  wsQ(B,[xa,yF[k],zf],[xa,yF[k]-.3,zf],[xb,yF[k+1]-.3,zf],[xb,yF[k+1],zf]);
+  wsQ(B,[xa,yB[k],zo],[xa,yB[k]-.3,zo],[xb,yB[k+1]-.3,zo],[xb,yB[k+1],zo]);
+  if(o.stripe)wsQ(ST,[xa,yF[k]-.22,zf-sd*.02],[xa,yF[k]-.08,zf-sd*.02],[xb,yF[k+1]-.08,zf-sd*.02],[xb,yF[k+1]-.22,zf-sd*.02]);
+  var zw=zb+sd*.07;wsQ(W,[xa,c.gy(xa,zw)-.25,zw],[xa,yB[k]-.3,zw],[xb,yB[k+1]-.3,zw],[xb,c.gy(xb,zw)-.25,zw]);
+  if(o.green&&k%3===1){var gx=(xa+xb)/2;wsQ(G,[gx-.55,c.gy(gx,zo)-.25,zo+sd*.03],[gx-.55,(yB[k]+yB[k+1])/2-.3,zo+sd*.03],[gx+.55,(yB[k]+yB[k+1])/2-.3,zo+sd*.03],[gx+.55,c.gy(gx,zo)-.25,zo+sd*.03])}}
+ wsMesh(c,B,0xe9edf0);wsMesh(c,W,o.wall||0xe4e8ea);if(o.stripe)wsMesh(c,ST,o.stripe);if(o.green)wsMesh(c,G,0x1d6b4d);
+ c.tag('structure');
+ for(k=1;k<sm.length-1;k+=3){var x=sm[k].x,gb=c.gy(x,zb),hc=yB[k]-.3-gb;if(o.pil)c.bx(.9,hc,.7,c.M(o.wall||0xe4e8ea),x,gb+hc/2,zb+sd*.35);
+  if(tf>0){var by=tt(sm[k],tf-1),hh=yF[k]-.3-by;if(hh>.5)c.bx(.22,hh,.22,c.mats.steel,x,by+hh/2,zf-sd*.35)}}
+ return{zo:zo,zb:zb,backY:function(x){var m={x:x,yp:Y3(c,o.sAt(x))};return tt(m,T-1)+clr+.2}}}
+function wsArc(c,xc,R,T,tf,clr,wall){var st=.11,N=22,A=-1.25,B={P:[],I:[]},W={P:[],I:[]},ST={P:[],I:[]},k;
+ function P(k,r){var a=A+k*st;return[xc+Math.cos(a)*r,Math.sin(a)*r]}
+ var rt=function(t){return R+t*1.4},rf=rt(tf)-.7,rb=rt(T-1)+1.35,ro=rb+.85;
+ function yy(k,t){var p=P(k,rt(t));return c.gy(p[0],p[1])+.6+t*.6-.05+clr}
+ for(k=0;k<N;k++){var f0=P(k,rf),f1=P(k+1,rf),o0=P(k,ro),o1=P(k+1,ro),w0=P(k,rb),w1=P(k+1,rb),
+   yf0=yy(k,tf),yf1=yy(k+1,tf),yb0=yy(k,T-1)+.2,yb1=yy(k+1,T-1)+.2;
+  wsQ(B,[f0[0],yf0,f0[1]],[o0[0],yb0,o0[1]],[o1[0],yb1,o1[1]],[f1[0],yf1,f1[1]]);
+  wsQ(B,[f0[0],yf0-.3,f0[1]],[o0[0],yb0-.3,o0[1]],[o1[0],yb1-.3,o1[1]],[f1[0],yf1-.3,f1[1]]);
+  wsQ(B,[f0[0],yf0,f0[1]],[f0[0],yf0-.3,f0[1]],[f1[0],yf1-.3,f1[1]],[f1[0],yf1,f1[1]]);
+  wsQ(B,[o0[0],yb0,o0[1]],[o0[0],yb0-.3,o0[1]],[o1[0],yb1-.3,o1[1]],[o1[0],yb1,o1[1]]);
+  var sa=-1.25+k*st,sb=sa+st,rs=rf-.02;wsQ(ST,[xc+Math.cos(sa)*rs,yf0-.22,Math.sin(sa)*rs],[xc+Math.cos(sa)*rs,yf0-.08,Math.sin(sa)*rs],[xc+Math.cos(sb)*rs,yf1-.08,Math.sin(sb)*rs],[xc+Math.cos(sb)*rs,yf1-.22,Math.sin(sb)*rs]);
+  wsQ(W,[w0[0],c.gy(w0[0],w0[1])-.25,w0[1]],[w0[0],yb0-.3,w0[1]],[w1[0],yb1-.3,w1[1]],[w1[0],c.gy(w1[0],w1[1])-.25,w1[1]])}
+ wsMesh(c,B,0xe9edf0);wsMesh(c,W,wall||0xe4e8ea);wsMesh(c,ST,0x1d6b4d);
+ c.tag('structure');
+ for(k=1;k<N;k+=3){var q=P(k,rf-.35),by=c.gy(q[0],q[1])+.6+(tf-1)*.6-.05,hh=yy(k,tf)-.3-by;if(tf>0&&hh>.5)c.bx(.22,hh,.22,c.mats.steel,q[0],by+hh/2,q[1])}}
+function wsText(c,x,len,hgt){var T=THREE,cv=document.createElement('canvas');cv.width=1024;cv.height=256;var g=cv.getContext('2d');g.font='bold 215px Arial';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=14;
+ g.strokeStyle='rgba(46,116,86,.92)';g.fillStyle='rgba(214,230,222,.9)';g.strokeText('WISŁA',512,138);g.fillText('WISŁA',512,138);
+ var m=new T.Mesh(new T.PlaneGeometry(len,hgt),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+ m.rotation.x=-Math.PI/2;m.position.set(x,c.gy(x,0)+.07,0);c.sc.add(m)}
+function wislaStadium(c){var I=wsInfo(c),hw=c.hw,xc=I.xc,R=I.R,T=THREE,k;
+ /* lewa: wysoka trybuna z dachem; prawa: niższa, z niebieskim pasem; łuk końcowy z dachem */
+ var sL0=c.HS-12,sR0=c.HS-6;
+ stands(c,sL0,I.sL,-1,7,0x24305e,0xe9edef,6);
+ stands(c,sR0,I.sR,1,5,0x24305e,0xe9edef,6);
+ ringStand(c,xc,R,6,0x24305e,0xe9edef);
+ var L=wsSide(c,{side:-1,s0:sL0,s1:I.sL,T:7,off:6,tf:2,clr:3.6,sAt:I.sAt,pil:1,green:1,stripe:0x1d6b4d,wall:0xe4e8ea});
+ wsSide(c,{side:1,s0:sR0,s1:I.sR,T:5,off:6,tf:2,clr:3.4,sAt:I.sAt,pil:1,wall:0xe4e8ea,stripe:0x2d5fb0});
+ wsArc(c,xc,R,6,2,3.5,0xe4e8ea);
+ crowdOn(c,2.5,[0xd0202a,0x1e4aa8,0xf2f2f2,0x2a2f3a,0xd0202a,0x1e4aa8,0xe8c020,0x2fa04a,0xf2f2f2]);
+ /* kabina prasowa z zielonymi oknami na rogu lewej trybuny */
+ var bw=18,bxm=xc-6,bz=L.zo-2.85,gb=c.gy(bxm,bz),by=L.backY(bxm),bh=by+3.2-gb;c.tag('structure');
+ c.bx(bw,bh,5.4,c.M(0xeceff1),bxm,gb+bh/2-.1,bz);c.bx(bw+.6,.4,5.9,c.M(0xf7f8f9),bxm,by+3.2,bz);
+ c.bx(bw-.6,1.5,.1,c.M(0x1d6b4d,{emissive:0x07261b}),bxm,by+1.7,bz+2.75);
+ for(k=-3;k<=3;k++)c.bx(.16,1.5,.14,c.M(0xeceff1),bxm+k*2.6,by+1.7,bz+2.8);
+ /* flagi przy wejściu na lewą trybunę */
+ var fx=X3(c,sL0-5);[['se',0],['it',1],['de',2],['ch',3],['at',4],['no',5]].forEach(function(f){flagX(c,fx,-(hw+3.5+f[1]*2.9),9,f[0],null,'x')});
+ /* reflektory za trybunami */
+ [[c.HS+26,-1],[I.sL-26,-1],[c.HS+12,1],[I.sR-30,1]].forEach(function(q){var x=X3(c,q[0]);wsFlood(c,x,q[1]*(hw+6+(q[1]<0?7:5)*1.35+3.5),17)});
+}
+
 var HILLX={
 kulm:{sky:'day',led:0x9fd0ff,hw:21,deck:0x5b3a9a,fence:0x3d2b20,title:'KULM',dash:1,trees:.8,clear:6,
  tower:function(c){var x=c.T0.x-3;tallTower(c,6.8,7,0x9d9c96,x);c.bx(8.6,3.4,8,c.M(0x6b717b,{emissive:0x0c1118}),x+.8,c.T0.y+5.7,0);c.bx(8.7,2,.1,c.mats.glass,x+.8,c.T0.y+5.8,4.05);c.bx(9,.45,8.4,c.M(0x7c7c7a),x+.8,c.T0.y+7.6,0);flagP(c,c.T0.x+1,-7,16,[0xd0202a,0xffffff,0xd0202a])},
@@ -28833,11 +28907,11 @@ szcz:{sky:'day',led:0xffffff,hw:15,green:'#23a890',deck:0x2faa4a,fence:0x4a5058,
   var xe=c.G.xEnd/U3;[[0x6fa08a,24,34],[0xc2a36e,22,28],[0x8a9ab0,26,40],[0x7a8f6a,20,30],[0xb8a47c,24,32],[0x6c8aa8,22,36]].forEach(function(b,i){var z=(i%2?1:-1)*(80+i*18);c.bx(14,b[2],14,c.M(b[0]),xe+60+i*22,c.gy(xe,z)+b[2]/2,z)})}},
 wisla:{sky:'grey',led:0x4aa8ff,hw:11,deck:0x6b3fa8,fence:0xb58a4b,snow:true,trees:1.1,clear:18,
  tower:function(c){var x=c.T0.x-2.6,g=c.gy(x,0),H=c.T0.y+3-g;c.bx(5,H,5,c.M(0x6e6a64),x,g+H/2,0);c.bx(5.8,3.4,5.6,c.M(0x2f7f86,{emissive:0x0a2a30}),x+.8,c.T0.y+4.7,0);c.bx(5.9,2.2,.1,c.mats.glass,x+.8,c.T0.y+4.7,2.85);flagP(c,x,0,H+9,[0xffffff,0xd0202a])},
- extras:function(c){stands(c,c.HS-12,c.HS+36,-1,7,0x2b6fd6,0xc4c8cc,4.5);stands(c,c.HS-6,c.HS+20,1,4,0x2b6fd6,0xc4c8cc,4.5);
-  boards(c,c.HS-14,c.HS+60,[['Hotel Gołębiewski','#1c2b4a','#ffffff'],['Milka','#6a3fa0','#ffffff']],3.4);
+ extras:function(c){/* trybuny (stadion-podkowa): wislaStadium → stands(), ringStand(), crowdOn() */wislaStadium(c);
+  boards(c,c.HS-14,wsInfo(c).sL,[['Hotel Gołębiewski','#1c2b4a','#ffffff'],['Milka','#6a3fa0','#ffffff'],['WISŁA','#0f7a4a','#ffffff'],['Beskidy','#f0c020','#1c2b4a'],['ORLEN','#e30613','#ffffff']],3.4);
   c.bx(9,4.5,6,c.M(0x8a5a2b),-14,c.gy(-14,-c.hw-13)+2.2,-c.hw-13);c.bx(10,1.3,7,c.M(0x59606a),-14,c.gy(-14,-c.hw-13)+5.1,-c.hw-13);
   for(var s=c.HS-10;s<c.HS+50;s+=10){var x=X3(c,s);c.bx(.15,4,1.8,c.E(0x2a6ad8),x,c.gy(x,-c.hw-3)+2,-c.hw-3)}
-  for(var s2=c.K*.6;s2<c.HS+30;s2+=30)mast(c,X3(c,s2),c.hw+9,20,0xfff3d0,2.4)}},
+  }},
 zhang:{sky:'grey',led:0xff2a3a,hw:function(K){return 8+K*.04},deck:0xa04048,fence:0x9aa0a8,terrain:0xcdc4b4,trees:.12,clear:30,
  tower:function(c){var x=c.T0.x-3,g=c.gy(x,0),H=c.T0.y+3.5-g,R=6+c.K/124*3;c.bx(8,H,8,c.M(0x9a9da2),x,g+H/2,0);
   var rg=new THREE.Mesh(new THREE.TorusGeometry(R,1.1,10,48),c.mats.grey);rg.rotation.x=Math.PI/2;rg.position.set(x,c.T0.y+3.4,0);c.sc.add(rg);
@@ -32001,6 +32075,7 @@ if(typeof stands==='function')stands=hkW(HK_CAT.stands,stands);
 if(typeof ringStand==='function')ringStand=hkW(HK_CAT.ringStand,ringStand);
 if(typeof standsRail==='function')standsRail=hkW(HK_CAT.standsRail,standsRail);
 if(typeof crowdOn==='function')crowdOn=hkW(HK_CAT.crowdOn,crowdOn);
+if(typeof wislaStadium==='function')wislaStadium=hkW('stands',wislaStadium);
 if(typeof crowd==='function')crowd=hkW(HK_CAT.crowd,crowd);
 if(typeof cabin3==='function')cabin3=hkW(HK_CAT.cabin3,cabin3);
 if(typeof judge3==='function')judge3=hkW(HK_CAT.judge3,judge3);
