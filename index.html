@@ -2209,7 +2209,6 @@ html body .pss-ss-card.oly-live .pss-ss-table thead th{background:#0a3342!import
             <div class="specialized-ovr-item"><div class="specialized-ovr-main"><span class="specialized-ovr-label">OVR – SKOCZNIE MAMUCIE</span><span class="specialized-ovr-value" id="playerOvrFlying">0</span></div><div class="specialized-ovr-key">KLUCZOWE STATYSTYKI: LOT, PSYCHIKA</div></div>
           </div>
           <div class="ovr-badge"><div><small>OCENA OGÓLNA</small>OVR</div><div id="playerOvr" class="ovr-value">0</div></div>
-          <div class="pss-pcard-slot" id="pssPlayerCardSlot" title="Karty zawodnika – kliknij, aby zobaczyć karty z każdego sezonu"></div>
           <div class="pss-form-box" id="playerFormBox" aria-live="polite">
             <div class="pss-form-label">FORMA ZAWODNIKA</div>
             <div class="pss-form-name" id="playerFormName">Forma: Polski skoczek po sezonie życia (przeciętna)</div>
@@ -2267,6 +2266,7 @@ html body .pss-ss-card.oly-live .pss-ss-table thead th{background:#0a3342!import
             <div class="pss-tw-head" draggable="true" data-dash-drag="feed" title="Przeciągnij panel: Statystyki i Twitter"><span aria-hidden="true">🐦</span><h3>Twitter</h3><small>świat skoków</small></div>
             <div class="pss-tw-feed" id="pssTwFeed" tabindex="0" role="region" aria-label="Wpisy na Twitterze"></div>
           </section>
+          <div class="pss-pcard-slot" id="pssPlayerCardSlot" title="Karty zawodnika – kliknij, aby zobaczyć karty z każdego sezonu"></div>
           <div class="statistics-panel-head" draggable="true" data-dash-drag="feed" title="Przeciągnij panel: Statystyki i Twitter">
             <h2>STATYSTYKI ZAWODNIKA</h2>
             <p>Aktualne wartości wszystkich statystyk.</p>
@@ -59668,6 +59668,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
  /* ---- układ tekstu na poszczególnych obrazkach (wartości w % szerokości/wysokości karty) ---- */
  function std(o){return Object.assign({ox:26,oy:15.5,os:13,ny:29.5,fy:34.5,nmY:53.6,nmS:8,nmW:66,sy:61,sp:5.6,ss:5.4,c1:21,c2:52,cw:27,c:'#2a1d0a',nm:null,sh:0},o)}
+ var FACE={std:[40,46,52.2],7:[41,44,52],8:[41,44,51.5],9:[42,44,52],10:[42,44,52],11:[42,44,52],12:[46,48,50],16:[46,48,50],13:[44,44,63.5],14:[44,44,63.5],15:[40,52,48]};
  var SPEC={
   1:std({c:'#33230c'}), 2:std({c:'#4a3510'}), 3:std({c:'#2b3137'}), 4:std({c:'#2b3137'}), 5:std({c:'#3b3410'}), 6:std({c:'#473d0f'}),
   7:std({c:'#ffffff',sh:1,nmY:53.8,ox:28}), 8:std({c:'#43330f',nmY:52.8,ox:28}),
@@ -59692,13 +59693,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   var nmS=Math.min(sp.nmS,sp.nmW/(len*.5));
   var nmCol=sp.nm||sp.c,sh=sp.sh?';text-shadow:0 .25cqw .7cqw rgba(0,0,0,.65),0 0 .4cqw rgba(0,0,0,.5)':'';
   var h='<div class="pcard" data-img="'+c.img+'" style="--ar:'+AR[c.img]+';background-image:url('+IMG[c.img]+');color:'+sp.c+sh+'">';
+  if(c.face){var fp=FACE[c.img]||FACE.std;h+='<div class="pc-face" style="left:'+fp[0]+'%;width:'+fp[1]+'%;bottom:'+(100-fp[2]).toFixed(2)+'%">'+c.face+'</div>'}
   h+='<div class="pc-ovr" style="left:'+sp.ox+'%;top:'+sp.oy+'%;font-size:'+sp.os+'cqw">'+esc(Math.round(c.ovr))+'</div>';
   h+='<div class="pc-nat" style="left:'+sp.ox+'%;top:'+sp.ny+'%;font-size:'+(sp.os*.4).toFixed(2)+'cqw">'+esc(c.nat||'POL')+'</div>';
   h+='<div class="pc-flag" style="left:'+sp.ox+'%;top:'+sp.fy+'%;font-size:'+(sp.os*.58).toFixed(2)+'cqw">'+esc(c.flag||'')+'</div>';
   h+='<div class="pc-name" data-w="'+sp.nmW+'" style="top:'+sp.nmY+'%;font-size:'+nmS.toFixed(2)+'cqw;color:'+nmCol+'">'+esc(name)+'</div>';
   STATS.forEach(function(k,i){
-   var col=i<4?0:1,row=i<4?i:i-4,left=col?sp.c2:sp.c1;
-   h+='<div class="pc-stat" style="left:'+left+'%;top:'+(sp.sy+row*sp.sp).toFixed(2)+'%;width:'+sp.cw+'%;font-size:'+sp.ss+'cqw"><b>'+esc(clamp(Math.round(Number(c.stats&&c.stats[k[0]])||0),0,CAP))+'</b><span>'+k[1]+'</span></div>';
+   var last=i===6,col=i<3?0:1,row=last?3:(i<3?i:i-3),left=last?((sp.c1+sp.c2+sp.cw)/2-sp.cw/2):(col?sp.c2:sp.c1);
+   h+='<div class="pc-stat'+(last?' pc-mid':'')+'" style="left:'+left.toFixed(2)+'%;top:'+(sp.sy+row*sp.sp).toFixed(2)+'%;width:'+sp.cw+'%;font-size:'+sp.ss+'cqw"><b>'+esc(clamp(Math.round(Number(c.stats&&c.stats[k[0]])||0),0,CAP))+'</b><span>'+k[1]+'</span></div>';
   });
   return h+'</div>';
  }
@@ -59713,6 +59715,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
 
  /* ---- dane: migawka statystyk z początku sezonu ---- */
+ var _fk='',_fv='';
+ function faceOf(p){
+  try{if(!p||!p.face||!window.PSS_FACE||!window.PSS_FACE.svg)return'';var k=JSON.stringify(p.face);if(k!==_fk){_fv=window.PSS_FACE.svg(p.face,{label:'Twarz zawodnika'});_fk=k}return _fv}catch(e){return''}
+ }
  function A(){return window.__pssCardsApi||null}
  function allResults(p){var a=A();try{return a?a.results(p):[]}catch(e){return[]}}
  function copyStats(p){var o={};STATS.forEach(function(k){o[k[0]]=clamp(Math.round(Number(p.stats&&p.stats[k[0]])||0),0,CAP)});return o}
@@ -59735,18 +59741,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function plus(base,n){var o={};STATS.forEach(function(k){o[k[0]]=clamp(base[k[0]]+n,0,CAP)});return o}
  function seasonCards(p,season,S){
   var a=A(),out=[],start=S.start,nat=p.nation||'POL',flag=(a&&a.flags&&a.flags[nat])||'';
-  function mk(kind,img,title,sub,stats,id){return{id:id,kind:kind,img:img,title:title,sub:sub,stats:stats,ovr:ovrOf(stats),name:p.name,nat:nat,flag:flag}}
+  var face=faceOf(p);
+  function mk(kind,img,title,sub,stats,id){return{id:id,kind:kind,img:img,title:title,sub:sub,stats:stats,ovr:ovrOf(stats),name:p.name,nat:nat,flag:flag,face:face}}
   out.push(mk('base',tierImg(ovrOf(start)),'Karta sezonu','Statystyki z początku sezonu',start,'b:'+season));
   var res=allResults(p).filter(function(r){return r&&Number(r.season)===Number(season)&&!r.missed&&a.started(r,p)});
   var ordered=res.filter(function(r){return a.summer(r)}).concat(res.filter(function(r){return!a.summer(r)}));
   /* zwycięstwa w zawodach: każda kolejna karta = poprzednia +1 do losowej statystyki */
   var wins=ordered.filter(function(r){return IND[String(r.type||'').toLowerCase()]&&rankOf(r,p)===1});
-  var cur=Object.assign({},start);
+  var cur=Object.assign({},start),bt=tierImg(ovrOf(start)),wimg=bt<=2?9:bt<=4?10:11; /* brąz / srebro / złoto jak karta sezonu */
   wins.forEach(function(r,i){
    var n=i+1,g=rnd(seed(String(p.careerId||p.name)+'|'+season+'|'+n)),k=STATS[Math.floor(g()*STATS.length)];
    cur[k[0]]=clamp(cur[k[0]]+1,0,CAP);
-   var img=n<=3?9:n<=6?10:11;
-   out.push(mk('win',img,'Zwycięstwo #'+n,'+1 '+k[1]+' · '+String(r.course||r.competition||'konkurs'),Object.assign({},cur),'w:'+season+':'+n));
+   out.push(mk('win',wimg,'Zwycięstwo #'+n,'+1 '+k[1]+' · '+String(r.course||r.competition||'konkurs'),Object.assign({},cur),'w:'+season+':'+n));
   });
   /* sukcesy: bonus OVR do wszystkich statystyk karty z początku sezonu */
   function ach(kind,img,title,rank,bonus,where){
@@ -59787,13 +59793,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   var a=A(),nat=p.nation||'POL',st=copyStats(p),ovr=0;
   try{ovr=typeof window.calculateOvr==='function'?Number(window.calculateOvr(p)):ovrOf(st)}catch(e){ovr=ovrOf(st)}
   if(!(ovr>0))ovr=ovrOf(st);
-  return{img:tierImg(ovr),ovr:ovr,name:p.name,nat:nat,flag:(a&&a.flags&&a.flags[nat])||'',stats:st};
+  return{img:tierImg(ovr),ovr:ovr,name:p.name,nat:nat,flag:(a&&a.flags&&a.flags[nat])||'',stats:st,face:faceOf(p)};
  }
  function paintMain(){
   var slot=document.getElementById('pssPlayerCardSlot');if(!slot)return;
   var p;try{p=window.loadPlayer&&window.loadPlayer()}catch(e){p=null}
   if(!p||!p.stats){slot.innerHTML='';sig='';return}
-  var c=currentCard(p),s=JSON.stringify([c.img,c.ovr,c.name,c.nat,c.stats]);
+  var c=currentCard(p),s=JSON.stringify([c.img,c.ovr,c.name,c.nat,c.stats,_fk]);
   if(s===sig&&slot.firstChild){if(!slot.__fitted&&slot.getBoundingClientRect().width>0){fit(slot);slot.__fitted=1}return}
   sig=s;slot.innerHTML=cardHtml(c);slot.__fitted=0;if(slot.getBoundingClientRect().width>0){fit(slot);slot.__fitted=1}
  }
@@ -59812,7 +59818,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   var el=ov();
   if(!p){el.innerHTML='<div class="pcw"><p>Brak aktywnej kariery.</p></div>';el.classList.add('show');return}
   if(ensureSnapshot(p)){try{window.persist(p)}catch(e){}}
-  var groups=buildAll(p),h='<div class="pcw"><div class="pc-head"><div><h2>KARTY ZAWODNIKA</h2><p>Karta sezonu pokazuje statystyki z jego początku. Zwycięstwa w zawodach dodają +1 do losowej statystyki (kolejne karty kumulują), a sukcesy – OVR do wszystkich statystyk karty sezonu.</p></div><button type="button" data-pc-close class="pc-x" aria-label="Zamknij">✕</button></div>';
+  var groups=buildAll(p),h='<div class="pcw"><div class="pc-head"><div><h2>KARTY ZAWODNIKA</h2><p>Karta sezonu pokazuje statystyki z jego początku. Zwycięstwa w zawodach dodają +1 do losowej statystyki (kolejne karty kumulują, a ich kolor odpowiada karcie sezonu: brąz, srebro lub złoto), a sukcesy – OVR do wszystkich statystyk karty sezonu.</p></div><button type="button" data-pc-close class="pc-x" aria-label="Zamknij">✕</button></div>';
   if(!groups.length)h+='<p class="pc-empty">Karty pojawią się od początku najbliższego sezonu.</p>';
   groups.forEach(function(g){
    h+='<section class="pc-season"><h3>'+esc(String(g.label).toUpperCase())+'<small>'+g.cards.length+' '+(g.cards.length===1?'karta':g.cards.length<5?'karty':'kart')+'</small></h3><div class="pc-grid">';
@@ -59865,9 +59871,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   '.pcard{position:relative;display:block;width:100%;aspect-ratio:var(--ar);container-type:inline-size;background-size:100% 100%;background-repeat:no-repeat;font-family:"Arial Narrow","Roboto Condensed","Segoe UI",Arial,sans-serif;font-weight:800;line-height:1;user-select:none;-webkit-user-select:none}'
  +'.pcard>div{position:absolute;white-space:nowrap}'
  +'.pc-ovr,.pc-nat,.pc-flag{transform:translateX(-50%);text-align:center}'
+ +'.pcard>.pc-face{aspect-ratio:200/250;overflow:hidden;white-space:normal;filter:drop-shadow(0 .6cqw 1cqw rgba(0,0,0,.35))}.pc-face svg{display:block;width:100%;height:100%}'
  +'.pc-ovr{font-weight:900;letter-spacing:-.02em}.pc-nat{font-weight:900;letter-spacing:.06em}'
  +'.pc-name{left:50%;transform:translateX(-50%);transform-origin:center;font-weight:900;letter-spacing:.04em}'
- +'.pc-stat{display:flex;align-items:baseline;gap:.35em}.pc-stat b{font-weight:900;min-width:1.75em;text-align:right}.pc-stat span{font-weight:700;opacity:.9;letter-spacing:.04em}'
+ +'.pc-stat{display:flex;align-items:baseline;gap:.35em}.pc-mid{justify-content:center}.pc-stat b{font-weight:900;min-width:1.75em;text-align:right}.pc-stat span{font-weight:700;opacity:.9;letter-spacing:.04em}'
  +'.pss-pcard-slot{width:min(100%,232px);margin:12px auto 4px;cursor:pointer;filter:drop-shadow(0 6px 10px rgba(0,0,0,.28));transition:transform .15s}.pss-pcard-slot:hover{transform:translateY(-2px)}.pss-pcard-slot:empty{display:none}'
  +'#pssCards{position:fixed;inset:0;z-index:2000000;background:rgba(6,12,20,.965);display:none;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}#pssCards.show{display:block}'
  +'#pssCards .pcw{max-width:1180px;margin:0 auto;padding:18px 14px 48px;color:#e8f1f7;font-family:system-ui,"Segoe UI",Arial,sans-serif}'
