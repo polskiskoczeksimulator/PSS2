@@ -2444,7 +2444,7 @@ window.PSS_FLAGS={uri:uri,url:url,scan:scan,has:function(i){return !!D[String(i|
 (function(){
   'use strict';
   var PI=Math.PI,HEX=/^#[0-9a-f]{6}$/i;
-  var DEFAULTS={suit:'#d7263d',ski:'#ffd400',helm:'#ffffff',accent:'#d7263d'};
+  var DEFAULTS={suit:'#d7263d',ski:'#ffd400',helm:'#ffffff',accent:'#d7263d',sc:'#ffffff',sc2:'#1d3557'};
   var PATTERNS=[
     {id:'none',name:'Gładki'},{id:'stripe',name:'Pas środkowy'},{id:'twin',name:'Dwa pasy'},
     {id:'band',name:'Opaska'},{id:'halves',name:'Połówki'},{id:'checker',name:'Szachownica'},
@@ -2454,7 +2454,7 @@ window.PSS_FLAGS={uri:uri,url:url,scan:scan,has:function(i){return !!D[String(i|
   function hex(v,d){return typeof v==='string'&&HEX.test(v)?v.toLowerCase():d}
   function patId(v){for(var i=0;i<PATTERNS.length;i++)if(PATTERNS[i].id===v)return v;return 'none'}
   function sanitize(l){l=(l&&typeof l==='object')?l:{};
-    return{suit:hex(l.suit,null),ski:hex(l.ski,null),helm:hex(l.helm,null),accent:hex(l.accent,null),pattern:patId(l.pattern)}}
+    return{suit:hex(l.suit,null),ski:hex(l.ski,null),helm:hex(l.helm,null),accent:hex(l.accent,null),pattern:patId(l.pattern),sp:spId(l.sp),sc:hex(l.sc,null),sc2:hex(l.sc2,null)}}
   function of(g){return sanitize(g&&g.look)}
   function current(){try{var r=localStorage.getItem('polskiSkoczekCurrentPlayer');if(!r)return sanitize();var p=JSON.parse(r);return of(p&&p.gear)}catch(e){return sanitize()}}
   function rgb(h){return[parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]}
@@ -2523,7 +2523,7 @@ window.PSS_FLAGS={uri:uri,url:url,scan:scan,has:function(i){return !!D[String(i|
   function drawPreview(cv,o){
     var c=cv.getContext('2d'),W=cv.width,H=cv.height;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
     var bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#bfe3f8');bg.addColorStop(1,'#eef7fd');c.fillStyle=bg;c.fillRect(0,0,W,H);
-    var suit=o.suit||DEFAULTS.suit,ski=o.ski||{color:DEFAULTS.ski},hb=(o.helm&&o.helm.color)||DEFAULTS.helm,SW=W*.68;
+    var suit=o.suit||DEFAULTS.suit,ski=o.ski||{color:DEFAULTS.ski},hb=(o.helm&&o.helm.color)||DEFAULTS.helm,SW=W*.68;var ov=function(A,B,w,hA,hB,part){if(o.design&&o.design.pattern&&o.design.pattern!=='none')suit2d(c,A,B,w,hA,hB,o.design,suit,part)};
     var p={hx:.86,hy:.7,ta:1.15,aa:-1.15,tele:0},u=Math.min(SW/4.3,H/2.2);
     c.save();c.translate(SW/2-.28*u,H/2+.62*u);c.rotate(.1);c.scale(u,u);c.lineJoin='round';
     var Hp=[p.hx,-p.hy],Hb=[Hp[0]-.05,Hp[1]+.03],F1=[.1,-.1],F2=[0,-.1];
@@ -2532,11 +2532,11 @@ window.PSS_FLAGS={uri:uri,url:url,scan:scan,has:function(i){return !!D[String(i|
     var S=[Hp[0]+.62*Math.sin(p.ta),Hp[1]-.62*Math.cos(p.ta)],hd=[S[0]+.22*Math.sin(p.ta+.35),S[1]-.22*Math.cos(p.ta+.35)];
     c.lineCap='round';c.strokeStyle='#0a0a0a';c.lineWidth=.13;c.beginPath();c.moveTo(-1.55,0);c.lineTo(2.05,0);c.stroke();c.strokeStyle=ski.color||DEFAULTS.ski;c.lineWidth=.08;c.stroke();
     if(ski.id&&window.PSS_GEAR&&window.PSS_GEAR.drawSkiLogo)window.PSS_GEAR.drawSkiLogo(c,ski.id);
-    var k2=[(F2[0]+Hb[0])/2,(F2[1]+Hb[1])/2];seg(c,F2,k2,.2,suit);seg(c,k2,Hb,.22,suit);seg(c,[F2[0]-.12,-.08],[F2[0]+.12,-.08],.14,'#222');
-    var k1=[(F1[0]+Hp[0])/2,(F1[1]+Hp[1])/2];seg(c,F1,k1,.2,suit);seg(c,k1,Hp,.23,suit);seg(c,[F1[0]-.12,-.08],[F1[0]+.12,-.08],.14,'#222');
-    seg(c,Hp,S,.34,suit);
+    var k2=[(F2[0]+Hb[0])/2,(F2[1]+Hb[1])/2];seg(c,F2,k2,.2,suit);seg(c,k2,Hb,.22,suit);ov(F2,k2,.2,0,.22,'leg');ov(k2,Hb,.22,.22,.45,'leg');seg(c,[F2[0]-.12,-.08],[F2[0]+.12,-.08],.14,'#222');
+    var k1=[(F1[0]+Hp[0])/2,(F1[1]+Hp[1])/2];seg(c,F1,k1,.2,suit);seg(c,k1,Hp,.23,suit);ov(F1,k1,.2,0,.22,'leg');ov(k1,Hp,.23,.22,.45,'leg');seg(c,[F1[0]-.12,-.08],[F1[0]+.12,-.08],.14,'#222');
+    seg(c,Hp,S,.34,suit);ov(Hp,S,.34,.45,.88,'torso');
     var hand=[S[0]+.62*Math.sin(p.aa),S[1]+.62*Math.cos(p.aa)],el=[S[0]+.3*Math.sin(p.aa+.25),S[1]+.3*Math.cos(p.aa+.25)];
-    seg(c,S,el,.14,suit);seg(c,el,hand,.13,suit);seg(c,hand,[hand[0]+.02,hand[1]+.02],.17,'#111');
+    seg(c,S,el,.14,suit);seg(c,el,hand,.13,suit);ov(S,el,.14,.88,.7,'arm');ov(el,hand,.13,.7,.5,'arm');seg(c,hand,[hand[0]+.02,hand[1]+.02],.17,'#111');
     c.fillStyle=hb;c.strokeStyle='#0a0a0a';c.lineWidth=.07;c.beginPath();c.arc(hd[0],hd[1],.21,0,6.283);c.fill();
     stamp(c,o.helm,hb,hd[0],hd[1],.21,'side');
     c.beginPath();c.arc(hd[0],hd[1],.21,0,6.283);c.stroke();
@@ -2558,7 +2558,81 @@ window.PSS_FLAGS={uri:uri,url:url,scan:scan,has:function(i){return !!D[String(i|
     stamp(c,{pattern:id,accent:accent},base,W/2,cv.height/2,r,(id==='stripe'||id==='twin')?'back':'side');
     c.beginPath();c.arc(W/2,cv.height/2,r,0,6.283);c.stroke();
   }
-  window.PSS_LOOK={DEFAULTS:DEFAULTS,PATTERNS:PATTERNS,sanitize:sanitize,of:of,current:current,shade:shade,paintTexture:paintTexture,sprite:sprite,stamp:stamp,drawPreview:drawPreview,drawThumb:drawThumb};
+
+  /* ======== WZORY KOMBINEZONA ========
+     Wzór jest czysto kosmetyczny (nie zmienia bonusów ani ryzyka DSQ kombinezonu) i działa na każdym kombinezonie.
+     Gracz wybiera wzór i dwa dodatkowe kolory (sc, sc2); kolor bazowy zmienia się wg dotychczasowych zasad.
+     suitW(id,h,a,part) -> [w1,w2]: udział koloru 1 i 2 w danym punkcie ciała.
+       h: wysokość 0 (stopy) … 0,9 (szyja), a: kąt wokół ciała (0 = przód, ±π/2 = boki, π = tył), part: 'leg'|'arm'|'torso' */
+  var SUIT_PATTERNS=[
+    {id:'none',name:'Jednolity'},{id:'sides',name:'Pasy boczne'},{id:'twin',name:'Podwójne pasy'},{id:'center',name:'Pas przedni'},
+    {id:'hoops',name:'Obręcze'},{id:'tri',name:'Trójkolorowy'},{id:'halves',name:'Połówki'},{id:'yoke',name:'Rękawy i barki'},
+    {id:'legs',name:'Nogi i pas'},{id:'helix',name:'Spirala'},{id:'chevron',name:'Jodełka'},{id:'checker',name:'Szachownica'},
+    {id:'dots',name:'Kropki'},{id:'flames',name:'Płomienie'},{id:'fade',name:'Gradient'},{id:'camo',name:'Moro'}
+  ];
+  function spId(v){for(var i=0;i<SUIT_PATTERNS.length;i++)if(SUIT_PATTERNS[i].id===v)return v;return 'none'}
+  function suitW(id,h,a,part){
+    var s=Math.sin(a),c=Math.cos(a),u,q;
+    switch(id){
+      case 'sides':return[Math.abs(s)>.95?1:0,0];
+      case 'twin':q=Math.abs(s);return[q>.8&&q<.88?1:0,q>.95?1:0];
+      case 'center':return[c>.92?1:0,0];
+      case 'hoops':return[(Math.floor(h*11)&1)?1:0,0];
+      case 'tri':q=((Math.floor(h*9)%3)+3)%3;return[q===1?1:0,q===2?1:0];
+      case 'halves':return[s>0?1:0,0];
+      case 'yoke':return[(part==='arm'||(part==='torso'&&h>.72))?1:0,0];
+      case 'legs':return[part==='leg'?1:0,(part==='torso'&&h<.56)?1:0];
+      case 'helix':u=h*3.2+a/(2*PI);u-=Math.floor(u);return[u<.22?1:0,(u>.5&&u<.6)?1:0];
+      case 'chevron':u=h*4-Math.abs(Math.atan2(s,c))/PI*1.1;u-=Math.floor(u);return[u<.3?1:0,(u>.5&&u<.62)?1:0];
+      case 'checker':return[((Math.floor(h*13)+Math.floor((a+PI)/(2*PI)*18))&1)?1:0,0];
+      case 'dots':{var rr=h*9,ri=Math.floor(rr),ac=(a+PI)/(2*PI)*14+((ri&1)?.5:0),dy=rr-ri-.5,dx=ac-Math.floor(ac)-.5;return[dx*dx+dy*dy<.12?1:0,0]}
+      case 'flames':{var t=(a+PI)/(2*PI)*5;t-=Math.floor(t);var tr=t<.5?t*2:2-t*2,top=.1+.34*tr;return[h<top?1:0,h<top-.1?1:0]}
+      case 'fade':return[Math.max(0,Math.min(1,h/.88)),0];
+      case 'camo':{var v=Math.sin(3*a+h*7)+Math.sin(h*12+2)+Math.sin(2*a-h*5+3)+Math.sin(5*a+h*3+1);return[v>1?1:0,v<-1.2?1:0]}
+    }
+    return[0,0];
+  }
+  function suitMix(base,c1,c2,w1,w2){
+    function p(h){h=String(h||'');if(h.charAt(0)!=='#')h='#'+h;if(/^#[0-9a-f]{3}$/i.test(h))h='#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3];return /^#[0-9a-f]{6}$/i.test(h)?rgb(h):[128,128,128]}
+    var b=p(base),x=p(c1),y=p(c2),k0=Math.max(0,1-w1-w2),out=[0,1,2].map(function(i){return Math.max(0,Math.min(255,Math.round(b[i]*k0+x[i]*w1+y[i]*w2)))});
+    return'#'+out.map(function(v){return(v<16?'0':'')+v.toString(16)}).join('');
+  }
+  /* nakładka wzoru na segment kończyny w widoku 2D z boku: A→B, szerokość w, wysokość ciała hA→hB */
+  function suit2d(c,A,B,w,hA,hB,d,base,part){
+    if(!d||!d.pattern||d.pattern==='none')return;
+    var dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy);if(!(len>1e-4))return;
+    var ang=Math.atan2(dy,dx),N=Math.max(3,Math.round(len/.04)),LN=7,sw=len/N,lw=w/LN,sgn=(-Math.sin(ang))>=0?1:-1,half=d.pattern==='halves';
+    c.save();c.translate(A[0],A[1]);c.rotate(ang);
+    for(var i=0;i<N;i++){
+      var h=hA+(hB-hA)*(i+.5)/N;
+      for(var k=0;k<LN;k++){
+        var xx=-1+(2*k+1)/LN,q=xx*sgn,a=Math.acos(Math.max(-1,Math.min(1,q))),wt=half?[q>0?1:0,0]:suitW(d.pattern,h,a,part);
+        if(!wt[0]&&!wt[1])continue;
+        c.fillStyle=suitMix(base,d.c1,d.c2,wt[0],wt[1]);
+        c.fillRect(i*sw,-w/2+k*lw,sw+.004,lw+.004);
+      }
+    }
+    c.restore();
+  }
+  /* miniatura wzoru (widok z przodu) do przycisku wyboru */
+  function drawSuitThumb(cv,id,base,c1,c2){
+    var W=cv.width=64,H=cv.height=64,ctx=cv.getContext('2d');ctx.clearRect(0,0,W,H);
+    var parts=[['arm',13,20,15,38],['arm',44,51,15,38],['torso',21,43,14,38],['leg',21,31.5,38,60],['leg',32.5,43,38,60]];
+    ctx.fillStyle='#e8c9a8';ctx.beginPath();ctx.arc(32,8,5.5,0,6.283);ctx.fill();
+    parts.forEach(function(P){
+      var part=P[0],x0=P[1],x1=P[2],y0=P[3],y1=P[4];
+      for(var y=y0;y<y1;y++){
+        var h=part==='leg'?.45*(1-(y-y0)/(y1-y0)):part==='arm'?.88-.38*((y-y0)/(y1-y0)):.45+.43*(1-(y-y0)/(y1-y0));
+        for(var x=x0;x<x1;x++){
+          var u=((x+.5-x0)/(x1-x0))*2-1,a=Math.asin(Math.max(-1,Math.min(1,u))),wt=id==='none'?[0,0]:suitW(id,h,a,part);
+          ctx.fillStyle=suitMix(base,c1,c2,wt[0],wt[1]);ctx.fillRect(x,y,1,1);
+        }
+      }
+      ctx.strokeStyle='#0a0a0a';ctx.lineWidth=1;ctx.strokeRect(x0+.5,y0+.5,x1-x0-1,y1-y0-1);
+    });
+    ctx.fillStyle='#f4f4f4';ctx.strokeStyle='#0a0a0a';ctx.beginPath();ctx.arc(32,7,5,Math.PI,0);ctx.closePath();ctx.fill();ctx.stroke();
+  }
+  window.PSS_LOOK={DEFAULTS:DEFAULTS,PATTERNS:PATTERNS,sanitize:sanitize,of:of,current:current,shade:shade,paintTexture:paintTexture,sprite:sprite,stamp:stamp,drawPreview:drawPreview,drawThumb:drawThumb,SUIT_PATTERNS:SUIT_PATTERNS,suitW:suitW,suitMix:suitMix,suit2d:suit2d,drawSuitThumb:drawSuitThumb};
 })();
 
 </script>
@@ -2645,7 +2719,7 @@ window.PSS_FLAGS={uri:uri,url:url,scan:scan,has:function(i){return !!D[String(i|
     if(CUR&&CUR!==inst&&CUR.dispose)CUR.dispose();
     var state=init||{},T=null,dead=false,built=false,fbCv=null;
     var rn,sc,cam,raf=0,last=0,dirty=true,W=0,H=0;
-    var mSuit,mTrim,mSki,mShell,mHelm,shellTex=null,shellCv=null,shellKey='';
+    var mSuit,mSuitV,mTrim,mSki,mShell,mHelm,shellTex=null,shellCv=null,shellKey='',SP=[];
     var az=.55,pol=1.4,dist=5.9,ty=.95,tz=-.4,tx=0,tw=null,spin=true,idle=0,dragging=false;
     var inst={update:update,dispose:dispose};
     CUR=inst;
@@ -2671,7 +2745,23 @@ window.PSS_FLAGS={uri:uri,url:url,scan:scan,has:function(i){return !!D[String(i|
     }
     function apply(){
       var suit=state.suit||'#d7263d',ski=(state.ski&&state.ski.color)||'#ffd400',helm=state.helm||{},base=helm.color||'#ffffff';
-      mSuit.color.set(suit);mTrim.color.set(L()?L().shade(suit,.7):suit);mSki.color.set(ski);applyHelm(base,helm);
+      mSuit.color.set(suit);paintSuit();mTrim.color.set(L()?L().shade(suit,.7):suit);mSki.color.set(ski);applyHelm(base,helm);
+    }
+    /* kolory wierzchołków kombinezonu (wzór + kolory) liczone przy każdej zmianie ustawień */
+    function paintSuit(){
+      if(!T||!mSuitV)return;
+      var d=state.design,suit=state.suit||'#d7263d',LK=L(),on=!!(d&&d.pattern&&d.pattern!=='none'&&LK&&LK.suitW),ch=new T.Color();
+      function hg(y){return Math.max(0,Math.min(.9,(y-.21)/1.24*.88))}
+      function colAt(h,a,part){var w=on?LK.suitW(d.pattern,h,a,part):[0,0];return(w[0]||w[1])?LK.suitMix(suit,d.c1,d.c2,w[0],w[1]):suit}
+      SP.forEach(function(s){
+        var pos=s.geo.attributes.position,n=pos.count,arr=new Float32Array(n*3),i,hex;
+        for(i=0;i<n;i++){
+          if(s.torso){var row=Math.floor(i/s.steps),j=i%s.steps;hex=colAt(hg(s.rows[row][0]),j*2*PI/s.steps,'torso')}
+          else{var al=(pos.getY(i)+s.len/2)/s.len,wy=s.ya+(s.yb-s.ya)*al;hex=colAt(hg(wy),Math.atan2(pos.getZ(i),pos.getX(i)),s.ya>1.2?'arm':'leg')}
+          ch.set(hex);arr[i*3]=ch.r;arr[i*3+1]=ch.g;arr[i*3+2]=ch.b;
+        }
+        s.geo.setAttribute('color',new T.BufferAttribute(arr,3));
+      });
     }
     function applyHelm(base,h){
       mHelm.color.set(base);
@@ -2700,14 +2790,14 @@ window.PSS_FLAGS={uri:uri,url:url,scan:scan,has:function(i){return !!D[String(i|
       var fill=new T.DirectionalLight(0xcfe6ff,.28);fill.position.set(-3,2.5,-3);sc.add(fill);
 
       function M(c,o){return new T.MeshLambertMaterial(Object.assign({color:c},o||{}))}
-      mSuit=M(0xd7263d,{side:T.DoubleSide});mTrim=M(0x992030);mSki=M(0xffd400);
+      mSuit=M(0xd7263d,{side:T.DoubleSide});mSuitV=M(0xffffff,{side:T.DoubleSide,vertexColors:true});mTrim=M(0x992030);mSki=M(0xffd400);
       var mBlk=M(0x20242b),mSkin=M(0xd99d79),mSnow=M(0xf4f9fd),mSnow2=M(0xc6d8e6);
       mHelm=M(0xffffff);mShell=new T.MeshLambertMaterial({color:0xffffff,side:T.DoubleSide});
       var round=new T.SphereGeometry(1,24,16);
       function oval(p,m,x,y,z,rx,ry,rz){var o=new T.Mesh(round,m);o.position.set(x,y,z);o.scale.set(rx,ry,rz);o.castShadow=true;p.add(o);return o}
       var UP=new T.Vector3(0,1,0);
       function limb(p,m,a,b,r0,r1){var d=new T.Vector3().subVectors(b,a),len=d.length(),
-        o=new T.Mesh(new T.CylinderGeometry(r1,r0,len,16,1,false),m);
+        geoL=new T.CylinderGeometry(r1,r0,len,16,1,false),o=new T.Mesh(geoL,m===mSuit?mSuitV:m);if(m===mSuit)SP.push({geo:geoL,len:len,ya:a.y,yb:b.y});
         o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(UP,d.normalize());o.castShadow=true;p.add(o);return o}
       var V=function(x,y,z){return new T.Vector3(x,y,z)};
 
@@ -2738,7 +2828,7 @@ window.PSS_FLAGS={uri:uri,url:url,scan:scan,has:function(i){return !!D[String(i|
         rows.forEach(function(r,i){for(var j=0;j<steps;j++){var a=j*2*PI/steps;pos.push(r[3]+r[1]*Math.cos(a),r[0],r[2]*Math.sin(a));
           if(i){var l=(i-1)*steps+j,q=(i-1)*steps+(j+1)%steps;idx.push(l,l+steps,q,q+steps,q,l+steps)}}});
         var g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
-        var t=new T.Mesh(g,mSuit);t.castShadow=true;sk.add(t);
+        var t=new T.Mesh(g,mSuitV);SP.push({geo:g,torso:true,rows:rows,steps:steps});t.castShadow=true;sk.add(t);
       })();
       oval(sk,mTrim,.006,1.51,0,.092,.045,.112);                /* kołnierz */
       limb(sk,mSkin,V(.005,1.5,0),V(.012,1.6,0),.048,.044);     /* szyja */
@@ -3192,7 +3282,7 @@ window.PSS_WIND={K:K,gen:gen,tfEst:tfEst,zoneState:zoneState,live:live,final:fin
     var L=window.PSS_LOOK?window.PSS_LOOK.of(g):null,sc=s.color,kc=k.color;
     /* własny kolor działa tylko na darmowy kombinezon i darmowe narty — kupionych nie można przemalować */
     if(L){if(clampIdx(g.suit,SUITS)===0&&L.suit)sc=L.suit;if(clampIdx(g.ski,SKIS)===0&&L.ski)kc=L.ski}
-    return{suit:sc,ski:{id:k.id,color:kc},helm:L?{color:L.helm,accent:L.accent||window.PSS_LOOK.DEFAULTS.accent,pattern:L.pattern}:null};
+    return{suit:sc,ski:{id:k.id,color:kc},helm:L?{color:L.helm,accent:L.accent||window.PSS_LOOK.DEFAULTS.accent,pattern:L.pattern}:null,design:(L&&L.sp&&L.sp!=='none'&&clampIdx(g.suit,SUITS)===0)?{pattern:L.sp,c1:L.sc||window.PSS_LOOK.DEFAULTS.sc,c2:L.sc2||window.PSS_LOOK.DEFAULTS.sc2}:null};
   }
   function drawSkiLogo(c,id){
     c.save();c.lineJoin='round';c.lineCap='round';
@@ -12708,36 +12798,40 @@ simulateDuetEvent=function(player,label,season,majorKind='wc',course){
     const lock=msg=>`<div class="look-lock">🔒 ${msg}</div>`;
     const suitBody=suitFree?ctl('suit',D.suit,'Kolor kombinezonu'):lock(`Masz założony kupiony kombinezon „${escapeHtml(G.SUITS[g.suit].name)}”. Kupionego kombinezonu nie można przemalować. Załóż darmowy, klasyczny kombinezon w zakładce KOMBINEZONY, aby zmienić jego kolor.`);
     const skiBody=skiFree?ctl('ski',D.ski,'Kolor nart'):lock(`Masz założone kupione narty „${escapeHtml(G.SKIS[g.ski].name)}”. Kupionych nart nie można przemalować. Załóż darmowe narty ze strychu w zakładce NARTY, aby zmienić ich kolor.`);
+    const suitBase=()=>suitFree?(draft.suit||D.suit):G.SUITS[g.suit].color;
+    const spats=L.SUIT_PATTERNS.map(p=>`<button type="button" class="look-pat${(draft.sp||'none')===p.id?' sel':''}" data-look-spat="${p.id}" title="${escapeHtml(p.name)}"><canvas width="64" height="64" data-spat-id="${p.id}"></canvas><span>${escapeHtml(p.name)}</span></button>`).join('');
     const pats=L.PATTERNS.map(p=>`<button type="button" class="look-pat${draft.pattern===p.id?' sel':''}" data-look-pat="${p.id}" title="${escapeHtml(p.name)}"><canvas width="64" height="64" data-pat-id="${p.id}"></canvas><span>${escapeHtml(p.name)}</span></button>`).join('');
     const helmBody=ctl('helm',D.helm,'Kolor kasku')+`<div class="look-sub">WZÓR NA KASKU</div><div class="look-pats">${pats}</div><div class="look-sub">KOLOR WZORU</div>`+ctl('accent',D.accent,'Kolor wzoru');
-    shopItems.innerHTML=`<div class="gear-info">Tutaj ustawisz wygląd swojego skoczka widoczny w powtórkach i podczas skoków. Kask możesz zawsze przemalować i ozdobić wzorem. Kolor kombinezonu i nart zmienisz tylko wtedy, gdy masz założone darmowe: kupionych nart i kupionego kombinezonu nie da się przemalować.</div>`
+    shopItems.innerHTML=`<div class="gear-info">Tutaj ustawisz wygląd swojego skoczka widoczny w powtórkach i podczas skoków. Kask możesz zawsze przemalować i ozdobić wzorem, a klasyczny kombinezon ozdobić jednym z 15 wzorów w dwóch dowolnych kolorach (wzór nie zmienia bonusów ani ryzyka DSQ; kombinezony inne niż klasyczny nie mają wzorów). Kolor bazowy kombinezonu i nart zmienisz tylko wtedy, gdy masz założone darmowe: kupionych nart i kupionego kombinezonu nie da się przemalować.</div>`
       +`<div class="look-prev look-prev3d" id="lookPrev3d"></div>`
-      +row('KOMBINEZON',suitBody)+row('NARTY',skiBody)+row('KASK',helmBody)
+      +row('KOMBINEZON',suitBody)+row('WZÓR KOMBINEZONU',suitFree?`<div class="look-pats">${spats}</div><div class="look-sub">KOLORY WZORU</div>`+ctl('sc',D.sc,'Kolor wzoru 1')+ctl('sc2',D.sc2,'Kolor wzoru 2'):'<div class="look-sub">Wzory są dostępne tylko na kombinezonie klasycznym. Załóż go, aby wybrać wzór.</div>')+row('NARTY',skiBody)+row('KASK',helmBody)
       +`<button type="button" class="look-mini look-all" data-look-reset-all="1">PRZYWRÓĆ WSZYSTKIE DOMYŚLNE</button>`;
     const L3=window.PSS_LOOK3D;
-    const viewObj=()=>{const v=G.viewerFrom({gear:Object.assign({},g,{look:draft})});return{suit:v.suit,ski:v.ski,helm:v.helm}};
+    const viewObj=()=>{const v=G.viewerFrom({gear:Object.assign({},g,{look:draft})});return{suit:v.suit,ski:v.ski,helm:v.helm,design:v.design}};
     const view=L3.mount(document.getElementById('lookPrev3d'),viewObj());
     const paint=()=>view.update(viewObj());
     const pickers={};
     const thumbs=()=>{const base=draft.helm||D.helm,acc=draft.accent||D.accent;shopItems.querySelectorAll('canvas[data-pat-id]').forEach(cv=>L.drawThumb(cv,base,acc,cv.dataset.patId))};
+    const sthumbs=()=>{const base=suitBase(),c1=draft.sc||D.sc,c2=draft.sc2||D.sc2;shopItems.querySelectorAll('canvas[data-spat-id]').forEach(cv=>L.drawSuitThumb(cv,cv.dataset.spatId,base,c1,c2))};
     let timer=null;
     const commit=()=>{const p=loadPlayer();if(!p)return;const gg=G.ensure(p);gg.look=L.sanitize(draft);persist(p)};
     const changed=()=>{paint();clearTimeout(timer);timer=setTimeout(commit,250)};
     const touch=k=>{const c=draft[k]||D[k];
       const cs=shopItems.querySelector(`[data-chip-sw="${k}"]`),ch=shopItems.querySelector(`[data-chip-hex="${k}"]`);
       if(cs)cs.style.background=c;if(ch)ch.textContent=c.toUpperCase();if(pickers[k])pickers[k].set(c);
-      if(k==='helm'||k==='accent')thumbs();changed();};
+      if(k==='helm'||k==='accent')thumbs();if(k==='suit'||k==='sc'||k==='sc2')sthumbs();changed();};
     shopItems.onclick=e=>{
       const b=e.target.closest&&e.target.closest('button');if(!b)return;
       if(b.dataset.lookToggle){const k=b.dataset.lookToggle,panel=shopItems.querySelector(`[data-look-picker="${k}"]`);if(!panel)return;
         if(!pickers[k])pickers[k]=L3.colorPicker(panel,draft[k]||D[k],hex=>{draft[k]=hex;touch(k)});
         panel.hidden=!panel.hidden;b.setAttribute('aria-expanded',String(!panel.hidden));}
       else if(b.dataset.lookSw){const k=b.dataset.lookSw;draft[k]=b.dataset.color;touch(k);}
+      else if(b.dataset.lookSpat){draft.sp=b.dataset.lookSpat;shopItems.querySelectorAll('[data-look-spat]').forEach(x=>x.classList.toggle('sel',x===b));changed();}
       else if(b.dataset.lookPat){draft.pattern=b.dataset.lookPat;shopItems.querySelectorAll('.look-pat').forEach(x=>x.classList.toggle('sel',x===b));changed();}
       else if(b.dataset.lookReset){const k=b.dataset.lookReset;draft[k]=null;touch(k);}
       else if(b.dataset.lookResetAll){clearTimeout(timer);draft=L.sanitize({});commit();renderShop(loadPlayer());}
     };
-    thumbs();paint();persist(player);
+    thumbs();sthumbs();paint();persist(player);
   }
   function showShop(){const p=loadPlayer();if(!p)return;ensureShopState(p);renderShop(p);shopScreen.classList.add('show');shopScreen.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
   function hideShop(){closeShopDialog();shopScreen.classList.remove('show');shopScreen.setAttribute('aria-hidden','true');document.body.style.overflow='hidden';}
@@ -28245,11 +28339,11 @@ function drawSkier(c,x,y,sc,o,suit,helm){
  var S=[Hp[0]+0.62*Math.sin(p.ta),Hp[1]-0.62*Math.cos(p.ta)],hd=[S[0]+0.22*Math.sin(p.ta+0.35),S[1]-0.22*Math.cos(p.ta+0.35)];
  function ski(){c.lineCap='round';c.strokeStyle='#0a0a0a';c.lineWidth=0.13;c.beginPath();c.moveTo(-1.55,0);c.lineTo(2.05,0);c.stroke();var __sk=window.__pssSki;c.strokeStyle=(__sk&&__sk.color)||'#ffd400';c.lineWidth=0.08;c.stroke();if(__sk&&window.PSS_GEAR)window.PSS_GEAR.drawSkiLogo(c,__sk.id)}
  ski();
- var k2=strKnee(ik(F2,Hb,1),F2,Hb,strW);stroke(c,F2,k2,0.2,suit);stroke(c,k2,Hb,0.22,suit);stroke(c,[F2[0]-0.12,-0.08],[F2[0]+0.12,-0.08],0.14,'#222');
- var k1=strKnee(ik(F1,Hp,1),F1,Hp,strW);stroke(c,F1,k1,0.2,suit);stroke(c,k1,Hp,0.23,suit);stroke(c,[F1[0]-0.12,-0.08],[F1[0]+0.12,-0.08],0.14,'#222');
- stroke(c,Hp,S,0.34,suit);if(ST.bib2D||ST.bib)stroke(c,[Hp[0]*.65+S[0]*.35,Hp[1]*.65+S[1]*.35],S,.35,ST.bib2D||ST.bib);
+ var DS=(window.PSS_LOOK&&ST&&ST.gear&&ST.gear.design)||null,ov2=function(A,B,w,hA,hB,part){if(DS)window.PSS_LOOK.suit2d(c,A,B,w,hA,hB,DS,suit,part)};var k2=strKnee(ik(F2,Hb,1),F2,Hb,strW);stroke(c,F2,k2,0.2,suit);stroke(c,k2,Hb,0.22,suit);ov2(F2,k2,0.2,0,0.22,'leg');ov2(k2,Hb,0.22,0.22,0.45,'leg');stroke(c,[F2[0]-0.12,-0.08],[F2[0]+0.12,-0.08],0.14,'#222');
+ var k1=strKnee(ik(F1,Hp,1),F1,Hp,strW);stroke(c,F1,k1,0.2,suit);stroke(c,k1,Hp,0.23,suit);ov2(F1,k1,0.2,0,0.22,'leg');ov2(k1,Hp,0.23,0.22,0.45,'leg');stroke(c,[F1[0]-0.12,-0.08],[F1[0]+0.12,-0.08],0.14,'#222');
+ stroke(c,Hp,S,0.34,suit);ov2(Hp,S,0.34,0.45,0.88,'torso');if(ST.bib2D||ST.bib)stroke(c,[Hp[0]*.65+S[0]*.35,Hp[1]*.65+S[1]*.35],S,.35,ST.bib2D||ST.bib);
  var hand=[S[0]+0.62*Math.sin(p.aa),S[1]+0.62*Math.cos(p.aa)],el=[S[0]+0.3*Math.sin(p.aa+0.25),S[1]+0.3*Math.cos(p.aa+0.25)];
- stroke(c,S,el,0.14,suit);stroke(c,el,hand,0.13,suit);stroke(c,hand,[hand[0]+0.02,hand[1]+0.02],0.17,'#111');
+ stroke(c,S,el,0.14,suit);stroke(c,el,hand,0.13,suit);ov2(S,el,0.14,0.88,0.7,'arm');ov2(el,hand,0.13,0.7,0.5,'arm');stroke(c,hand,[hand[0]+0.02,hand[1]+0.02],0.17,'#111');
  c.fillStyle=helm;c.strokeStyle='#0a0a0a';c.lineWidth=0.07;c.beginPath();c.arc(hd[0],hd[1],0.21,0,6.283);c.fill();if(window.PSS_LOOK&&ST&&ST.gear)window.PSS_LOOK.stamp(c,ST.gear.helm,helm,hd[0],hd[1],0.21,'side');c.beginPath();c.arc(hd[0],hd[1],0.21,0,6.283);c.stroke();
  var gx=hd[0]+0.1*Math.cos(p.ta*0.6),gy=hd[1]+0.02;c.fillStyle='#ff8a00';c.beginPath();c.ellipse(gx+0.06,gy,0.1,0.065,0,0,6.283);c.fill();c.stroke();
  c.restore()}
@@ -31058,7 +31152,7 @@ function mk3(CT,cv){
    var a=j*2*Math.PI/steps;xyz.push(row[3]+row[1]*Math.cos(a),row[0],row[2]*Math.sin(a));var kk=suitShade(i,j,a);cols.push(kk,kk,kk);
    if(i){var l=(i-1)*steps+j,r=(i-1)*steps+(j+1)%steps;indices.push(l,l+steps,r,r+steps,r,l+steps)}
   }if(i)geo.addGroup((i-1)*steps*6,steps*6,i>=4&&i<=8?1:0)});
-  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));geo.setIndex(indices);geo.computeVertexNormals();
+  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));geo.userData.baseCols=cols.slice();geo.userData.steps=steps;geo.setIndex(indices);geo.computeVertexNormals();
   var mesh=new T.Mesh(geo,[mSuit,mBib]);sg2.add(mesh);return mesh
  }
  var tor=bodyShell(),hip=oval(sg2,mSuit,0,0,0,.126,.136,.167);
@@ -31066,6 +31160,7 @@ function mk3(CT,cv){
  var sockets=[0,1].map(function(){return oval(sg2,mSuit,0,0,0,.095,.107,.089)});
  var neck=oval(sg2,mSuit,0,0,0,.068,.096,.067);
  // A single deforming sleeve or trouser leg spans both bones, including the elbow or knee.
+ var GARM=[];
  function foldShade(col,pts,sides,n){
   var l1=pts[4].distanceTo(pts[0])||1,l2=pts[7].distanceTo(pts[4])||1,
    d=((pts[4].x-pts[0].x)*(pts[7].x-pts[4].x)+(pts[4].y-pts[0].y)*(pts[7].y-pts[4].y)+(pts[4].z-pts[0].z)*(pts[7].z-pts[4].z))/(l1*l2),
@@ -31077,13 +31172,13 @@ function mk3(CT,cv){
    if(i===n-1)k*=.78;
    if(i===0)k*=.9;
    k*=1-fold*W[i]*(.1+.2*(j%2)+.12*(j%3===0?1:0));
-   arr[m++]=k;arr[m++]=k;arr[m++]=k}
+   var tn=col.__tint;if(tn){arr[m]=k*tn[m];arr[m+1]=k*tn[m+1];arr[m+2]=k*tn[m+2]}else{arr[m]=k;arr[m+1]=k;arr[m+2]=k}m+=3}
   col.needsUpdate=true
  }
- function garment(radius){
+ function garment(radius,kind){
   var sides=12,geo=new T.BufferGeometry(),pos=new T.Float32BufferAttribute(new Float32Array(radius.length*sides*3),3);
   pos.setUsage(T.DynamicDrawUsage);geo.setAttribute('position',pos);var idx=[];
-  var colA=new T.Float32BufferAttribute(new Float32Array(radius.length*sides*3).fill(1),3);colA.setUsage(T.DynamicDrawUsage);geo.setAttribute('color',colA);
+  var colA=new T.Float32BufferAttribute(new Float32Array(radius.length*sides*3).fill(1),3);colA.setUsage(T.DynamicDrawUsage);geo.setAttribute('color',colA);GARM.push({col:colA,sides:sides,n:radius.length,kind:kind||'leg'});
   for(var i=1;i<radius.length;i++)for(var j=0;j<sides;j++){var l=(i-1)*sides+j,r=(i-1)*sides+(j+1)%sides;idx.push(l,r,l+sides,r,r+sides,l+sides)}
   for(var j=1;j<sides-1;j++){var end=(radius.length-1)*sides;idx.push(0,j+1,j,end,end+j,end+j+1)}
   geo.setIndex(idx);var mesh=new T.Mesh(geo,mSuit);mesh.frustumCulled=false;sg2.add(mesh);
@@ -31101,7 +31196,33 @@ function mk3(CT,cv){
   }
  }
  var legR=[.08,.101,.088,.076,.073,.067,.063,.047],armR=[.051,.065,.056,.049,.047,.047,.047,.032];
- var legs=[garment(legR),garment(legR)],arms=[garment(armR),garment(armR)];
+ var legs=[garment(legR,'leg'),garment(legR,'leg')],arms=[garment(armR,'arm'),garment(armR,'arm')];
+ /* wzór kombinezonu: mnożniki koloru wierzchołków (docelowy kolor / kolor bazowy materiału) */
+ var dsKey='';
+ function applyDesign(d,suit){
+  var LK=window.PSS_LOOK,on=!!(d&&d.pattern&&d.pattern!=='none'&&LK&&LK.suitW),key=on?d.pattern+'|'+d.c1+'|'+d.c2+'|'+suit:'';
+  if(key===dsKey)return;dsKey=key;
+  var base=new T.Color(suit),tc=new T.Color();
+  function tintOf(h,a,part){
+   if(!on)return[1,1,1];
+   var w=LK.suitW(d.pattern,h,a,part);if(!w[0]&&!w[1])return[1,1,1];
+   tc.set(LK.suitMix(suit,d.c1,d.c2,w[0],w[1]));
+   return[tc.r/Math.max(base.r,.02),tc.g/Math.max(base.g,.02),tc.b/Math.max(base.b,.02)];
+  }
+  GARM.forEach(function(g){
+   if(!on){g.col.__tint=null;return}
+   var tn=new Float32Array(g.n*g.sides*3),i,j,h,a,t,m;
+   for(i=0;i<g.n;i++){h=g.kind==='arm'?.88-.38*i/(g.n-1):.45*(1-i/(g.n-1));
+    for(j=0;j<g.sides;j++){a=Math.PI/2-j*2*Math.PI/g.sides;t=tintOf(h,a,g.kind);m=(i*g.sides+j)*3;tn[m]=t[0];tn[m+1]=t[1];tn[m+2]=t[2]}}
+   g.col.__tint=tn;
+  });
+  var tg=tor.geometry,bc=tg.userData.baseCols,ca=tg.attributes.color,st=tg.userData.steps,rows=bc.length/3/st,i2,j2,t2,m2;
+  for(i2=0;i2<rows;i2++)for(j2=0;j2<st;j2++){
+   m2=(i2*st+j2)*3;t2=(!on||(i2>=4&&i2<=8))?[1,1,1]:tintOf(.45+.45*i2/(rows-1),j2*2*Math.PI/st,'torso');
+   ca.array[m2]=bc[m2]*t2[0];ca.array[m2+1]=bc[m2+1]*t2[1];ca.array[m2+2]=bc[m2+2]*t2[2];
+  }
+  ca.needsUpdate=true;
+ }
  var head=new T.Group();sg2.add(head);
  oval(head,mSkin,.014,-.016,0,.106,.14,.091);
  oval(head,mSkin,.046,-.084,0,.078,.066,.077);
@@ -31335,7 +31456,7 @@ function mk3(CT,cv){
   waitMotion(c,(S.replayElapsed==null?S.t:S.replayElapsed));
   flagTickAll(c,performance.now()/1000);var o=S.pl,p=o.pose,sa=o.sa+o.rot,nat=c3(S.nat);var WK=null;gateG.visible=!!S.walkOn;if(!S.walkOn&&wkBoardsHid){(c._adB||[]).forEach(function(o){o.visible=true});wkBoardsHid=false;wkJ=null}if(S.walkOn){try{WK=wkStep(S,o)}catch(e){console.warn('Marsz',e);WK=null}}if(WK){o=WK.o;p=WK.p}
   var suit=SUIT[nat]||'#1d3557',helm=HELM[nat]||'#f4f4f4',ski='#ffd400';if(S.gear){suit=S.gear.suit||suit;if(S.gear.helm&&S.gear.helm.color)helm=S.gear.helm.color;ski=(S.gear.ski&&S.gear.ski.color)||S.gear.ski||ski}
-  mSuit.color.set(suit);applyHelm(helm,S.gear&&S.gear.helm);applySki(S.gear&&S.gear.ski&&typeof S.gear.ski==='object'?S.gear.ski:{id:'',color:typeof ski==='string'?ski:'#ffd400'});
+  mSuit.color.set(suit);applyDesign(S.gear&&S.gear.design,suit);applyHelm(helm,S.gear&&S.gear.helm);applySki(S.gear&&S.gear.ski&&typeof S.gear.ski==='object'?S.gear.ski:{id:'',color:typeof ski==='string'?ski:'#ffd400'});
   var strW=o.phase==='fly'?(o.straight||0):0,sks=(S.skiStyle||0)*.28,gapK=o.phase==='fly'?1-.2*Math.max(0,Math.min(1,(p.hx-.1)/.76)):1,Hp=[p.hx,-p.hy*gapK],Hb=[Hp[0]-.05,Hp[1]+.03],
   F1=[p.tele*.38+sks,-.1],F2=[-p.tele*.38+sks,-.1];if(WK&&WK.F1){F1=WK.F1;F2=WK.F2}
   /* nogi zawsze proste: stopa dobierana do długości nogi (nie wysuwamy nart do przodu), tułów w jednej linii z nogami */
@@ -56931,8 +57052,8 @@ function curGear(){
     var t=trainLook();return G.viewerFrom({gear:{suit:t.suit,ski:t.ski,look:t.look}});
   }catch(e){return null}
 }
-function gearArr(g){if(!g)return null;var h=g.helm||{},k=g.ski||{};return[g.suit||'',k.color||'',k.id||'',h.color||'',h.accent||'',h.pattern||'none']}
-function gearFromArr(a){if(!Array.isArray(a)||a.length<6)return null;return{suit:a[0]||'#d7263d',ski:{id:a[2]||'',color:a[1]||'#ffd400'},helm:{color:a[3]||'#ffffff',accent:a[4]||'#d7263d',pattern:a[5]||'none'}}}
+function gearArr(g){if(!g)return null;var h=g.helm||{},k=g.ski||{};var a=[g.suit||'',k.color||'',k.id||'',h.color||'',h.accent||'',h.pattern||'none'];if(g.design&&g.design.pattern&&g.design.pattern!=='none')a.push(g.design.pattern,g.design.c1||'#ffffff',g.design.c2||'#1d3557');return a}
+function gearFromArr(a){if(!Array.isArray(a)||a.length<6)return null;return{suit:a[0]||'#d7263d',ski:{id:a[2]||'',color:a[1]||'#ffd400'},helm:{color:a[3]||'#ffffff',accent:a[4]||'#d7263d',pattern:a[5]||'none'},design:(a.length>=9&&a[6]&&a[6]!=='none')?{pattern:String(a[6]),c1:a[7]||'#ffffff',c2:a[8]||'#1d3557'}:null}}
 /* zapis jednego skoku tak, aby dało się go odtworzyć: skocznia, ziarno, odległość, wiatr, próbki postawy w locie (co 0,1 s), strój */
 function replayOf(h,Dd,s,su){
   return{v:1,h:[h.name,h.K,h.HS,h.type],su:su?1:0,sd:s.seed,d:Dd,dr:Math.round((s.dr!=null?s.dr:s.D)*100)/100,
@@ -57474,9 +57595,10 @@ function openLook(){
     return'<div class="look-ctl"><div class="look-ctl-bar"><button type="button" class="look-chip" data-look-toggle="'+key+'" aria-expanded="false"><span class="look-chip-sw" data-chip-sw="'+key+'" style="background:'+cur+'"></span><span class="look-chip-txt"><b>'+label+'</b><small data-chip-hex="'+key+'">'+cur.toUpperCase()+'</small></span><span class="look-chip-more">Wszystkie kolory ▾</span></button><div class="look-sws">'+sw(key)+'</div><button type="button" class="look-mini" data-look-reset="'+key+'">DOMYŚLNY</button></div><div class="look-picker" data-look-picker="'+key+'" hidden></div></div>';
   }
   el.innerHTML='<div class="tl-box"><div class="tl-head"><b>🎨 WYGLĄD SKOCZKA — TRENING</b><button type="button" class="look-mini" id="tlCareer">WCZYTAJ WYGLĄD Z KARIERY</button><button type="button" class="look-mini" id="tlClose">GOTOWE ✓</button></div>'
-   +'<div class="tl-note">Tak jak w karierze: kolor kombinezonu i nart zmienisz tylko przy darmowym kombinezonie klasycznym i nartach ze strychu (sprzęt z kolekcji ma stały kolor). Kask możesz przemalować i ozdobić wzorem zawsze. Zmiany widać od razu w skokach treningowych i w powtórkach rekordów.</div>'
+   +'<div class="tl-note">Tak jak w karierze: kolor kombinezonu i nart zmienisz tylko przy darmowym kombinezonie klasycznym i nartach ze strychu (sprzęt z kolekcji ma stały kolor). Kask możesz przemalować i ozdobić wzorem zawsze, a klasyczny kombinezon ozdobić jednym z 15 wzorów w dwóch dowolnych kolorach (inne kombinezony nie mają wzorów). Zmiany widać od razu w skokach treningowych i w powtórkach rekordów.</div>'
    +'<div class="look-prev look-prev3d" id="tlPrev"></div>'
    +'<section class="look-row"><h4>KOMBINEZON</h4><select id="tlSuit" aria-label="Kombinezon"></select><div id="tlSuitCtl"></div></section>'
+   +'<section class="look-row"><h4>WZÓR KOMBINEZONU</h4><div class="look-pats" id="tlSpats"></div><div class="look-sub">KOLORY WZORU</div><div id="tlSc"></div><div id="tlSc2"></div></section>'
    +'<section class="look-row"><h4>NARTY</h4><select id="tlSki" aria-label="Narty"></select><div id="tlSkiCtl"></div></section>'
    +'<section class="look-row"><h4>KASK</h4><div id="tlHelm"></div><div class="look-sub">WZÓR NA KASKU</div><div class="look-pats" id="tlPats"></div><div class="look-sub">KOLOR WZORU</div><div id="tlAcc"></div></section>'
    +'<div class="tl-foot"><button type="button" class="look-mini" id="tlReset">PRZYWRÓĆ WSZYSTKIE DOMYŚLNE</button></div></div>';
@@ -57484,7 +57606,7 @@ function openLook(){
   var selSuit=el.querySelector('#tlSuit'),selSki=el.querySelector('#tlSki');
   selSuit.innerHTML=G.SUITS.map(function(it,i){return'<option value="'+i+'">'+esc(it.name)+' ('+esc(it.colorName)+')</option>'}).join('');
   selSki.innerHTML=G.SKIS.map(function(it,i){return'<option value="'+i+'">'+esc(it.name)+' ('+esc(it.colorName)+')</option>'}).join('');
-  function viewObj(){var v=G.viewerFrom({gear:{suit:suitI,ski:skiI,look:look}});return{suit:v.suit,ski:v.ski,helm:v.helm}}
+  function viewObj(){var v=G.viewerFrom({gear:{suit:suitI,ski:skiI,look:look}});return{suit:v.suit,ski:v.ski,helm:v.helm,design:v.design}}
   function save(){lsSet('pssTrainLook',{suit:suitI,ski:skiI,look:L.sanitize(look)});gearC=curGear()}
   function changed(){if(view)view.update(viewObj());save()}
   function thumbs(){var base=look.helm||DEF.helm,acc=look.accent||DEF.accent;[].forEach.call(el.querySelectorAll('canvas[data-pat-id]'),function(cv){L.drawThumb(cv,base,acc,cv.getAttribute('data-pat-id'))})}
@@ -57492,18 +57614,28 @@ function openLook(){
     el.querySelector('#tlPats').innerHTML=L.PATTERNS.map(function(p){return'<button type="button" class="look-pat'+(look.pattern===p.id?' sel':'')+'" data-look-pat="'+p.id+'" title="'+esc(p.name)+'"><canvas width="64" height="64" data-pat-id="'+p.id+'"></canvas><span>'+esc(p.name)+'</span></button>'}).join('');
     thumbs();
   }
+  function suitBase(){return suitI===0?(look.suit||DEF.suit):G.SUITS[suitI].color}
+  function sthumbs(){var b=suitBase(),c1=look.sc||DEF.sc,c2=look.sc2||DEF.sc2;[].forEach.call(el.querySelectorAll('canvas[data-spat-id]'),function(cv){L.drawSuitThumb(cv,cv.getAttribute('data-spat-id'),b,c1,c2)})}
+  function spats(){
+    el.querySelector('#tlSpats').innerHTML=L.SUIT_PATTERNS.map(function(p){return'<button type="button" class="look-pat'+((look.sp||'none')===p.id?' sel':'')+'" data-look-spat="'+p.id+'" title="'+esc(p.name)+'"><canvas width="64" height="64" data-spat-id="'+p.id+'"></canvas><span>'+esc(p.name)+'</span></button>'}).join('');
+    if(suitI!==0){el.querySelector('#tlSpats').innerHTML='<div class="look-sub">Wzory są dostępne tylko na kombinezonie klasycznym.</div>';return}
+    sthumbs();
+  }
   function renderCtls(){
     selSuit.value=String(suitI);selSki.value=String(skiI);
     el.querySelector('#tlSuitCtl').innerHTML=suitI===0?ctl('suit',DEF.suit,'Kolor kombinezonu'):'<div class="look-lock">🔒 Ten kombinezon ma stały kolor. Wybierz „Klasyczny” (darmowy), aby zmienić jego kolor.</div>';
     el.querySelector('#tlSkiCtl').innerHTML=skiI===0?ctl('ski',DEF.ski,'Kolor nart'):'<div class="look-lock">🔒 Te narty mają stały kolor. Wybierz „Narty ze strychu” (darmowe), aby zmienić ich kolor.</div>';
     el.querySelector('#tlHelm').innerHTML=ctl('helm',DEF.helm,'Kolor kasku');
     el.querySelector('#tlAcc').innerHTML=ctl('accent',DEF.accent,'Kolor wzoru');
-    pickers={};pats();
+    var spOk=suitI===0;
+    el.querySelector('#tlSc').innerHTML=spOk?ctl('sc',DEF.sc,'Kolor wzoru kombinezonu 1'):'';
+    el.querySelector('#tlSc2').innerHTML=spOk?ctl('sc2',DEF.sc2,'Kolor wzoru kombinezonu 2'):'';
+    pickers={};pats();spats();
   }
   function touch(k){
     var c=look[k]||DEF[k],cs=el.querySelector('[data-chip-sw="'+k+'"]'),ch=el.querySelector('[data-chip-hex="'+k+'"]');
     if(cs)cs.style.background=c;if(ch)ch.textContent=c.toUpperCase();if(pickers[k])pickers[k].set(c);
-    if(k==='helm'||k==='accent')thumbs();changed();
+    if(k==='helm'||k==='accent')thumbs();if(k==='suit'||k==='sc'||k==='sc2')sthumbs();changed();
   }
   selSuit.onchange=function(){suitI=+selSuit.value||0;renderCtls();changed()};
   selSki.onchange=function(){skiI=+selSki.value||0;renderCtls();changed()};
@@ -57523,6 +57655,7 @@ function openLook(){
       panel.hidden=!panel.hidden;b.setAttribute('aria-expanded',String(!panel.hidden));return;
     }
     if(b.hasAttribute('data-look-sw')){k=b.getAttribute('data-look-sw');look[k]=b.getAttribute('data-color');touch(k);return}
+    if(b.hasAttribute('data-look-spat')){look.sp=b.getAttribute('data-look-spat');[].forEach.call(el.querySelectorAll('[data-look-spat]'),function(x){x.classList.toggle('sel',x===b)});changed();return}
     if(b.hasAttribute('data-look-pat')){look.pattern=b.getAttribute('data-look-pat');[].forEach.call(el.querySelectorAll('.look-pat'),function(x){x.classList.toggle('sel',x===b)});changed();return}
     if(b.hasAttribute('data-look-reset')){k=b.getAttribute('data-look-reset');look[k]=null;touch(k);return}
   });
@@ -57843,6 +57976,8 @@ var CSS='#pssRec{position:fixed;inset:0;z-index:2147483200;background:rgba(3,8,1
 +'#pssRec input.rc-in,#pssRec select.rc-in{width:auto!important;min-width:0!important;max-width:100%;height:auto!important;margin:0!important;border:1px solid rgba(255,255,255,.3)!important;background:rgba(18,32,46,.92)!important;color:#fff!important;border-radius:10px!important;padding:9px 11px!important;font:inherit;font-size:.85rem!important;box-shadow:none!important;box-sizing:border-box}'
 +'#pssRec input.rc-in{width:210px!important}#pssRec input.rc-in::placeholder{color:rgba(255,255,255,.5)}'
 +'#pssRec .rc-info{font-size:.8rem;opacity:.75;line-height:1.4}'
++'#pssRec #rcView{display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:0;overflow:hidden}#pssRec #rcView[hidden]{display:none!important}#pssRec .rc-tools,#pssRec .rc-info{flex:0 0 auto}'
++'#pssRec .rc-wrap{overflow-y:auto!important;overflow-x:auto!important;overscroll-behavior:contain}#pssRec .rc-choose{flex:0 0 auto}'
 +'#pssRec .rc-wrap{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;border:1px solid rgba(255,255,255,.12);border-radius:12px}#pssRec .rc-box{max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:hidden}#pssRec .rc-wrap table{min-width:640px}#pssRec .rc-play{padding:5px 10px;font-size:.72rem;white-space:nowrap}'
 +'#pssRec table{width:100%;border-collapse:collapse;font-size:.86rem}#pssRec th{position:sticky;top:0;background:#16314b;text-align:left;padding:9px 10px;font-size:.7rem;letter-spacing:.08em;white-space:nowrap}'
 +'#pssRec td{padding:8px 10px;border-top:1px solid rgba(255,255,255,.08);vertical-align:middle}#pssRec tr:hover td{background:rgba(255,255,255,.04)}'
