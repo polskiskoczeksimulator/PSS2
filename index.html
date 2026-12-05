@@ -28865,9 +28865,6 @@ function wsText(c,x,len,hgt){var T=THREE,cv=document.createElement('canvas');cv.
 function wislaStadium(c){var I=wsInfo(c),hw=c.hw,xc=I.xc,R=I.R,T=THREE,k;c._wsI=I;
  /* lewa: wysoka trybuna z dachem; prawa: niższa, z niebieskim pasem; łuk końcowy z dachem */
  var sL0=c.HS-12,sR0=c.HS-6;
- /* krótsze skocznie: trybuny zaczynają się wcześniej, żeby podkowa zawsze miała sensowną długość */
- if(I.sL-sL0<24)sL0=Math.max(2,I.sL-24);
- if(I.sR-sR0<24)sR0=Math.max(2,I.sR-24);
  stands(c,sL0,I.sL,-1,7,0x24305e,0xe9edef,6);
  stands(c,sR0,I.sR,1,5,0x24305e,0xe9edef,6);
  ringStand(c,xc,R,6,0x24305e,0xe9edef);
@@ -28886,15 +28883,38 @@ function wislaStadium(c){var I=wsInfo(c),hw=c.hw,xc=I.xc,R=I.R,T=THREE,k;c._wsI=
  [[c.HS+26,-1],[I.sL-26,-1],[c.HS+12,1],[I.sR-30,1]].forEach(function(q){var x=X3(c,q[0]);wsFlood(c,x,q[1]*(hw+6+(q[1]<0?7:5)*1.35+3.5),17)});
 }
 
-/* ===== Zeskok każdej skoczni kończy się stadionem-podkową jak w Wiśle K120 =====
-   Własne trybuny skoczni są pomijane (żeby nie nakładały się na podkowę); stadion dobudowywany jest raz na skocznię. */
-function wsRunExtras(c,H,name,HS){var id=null;try{id=hill3id(name,HS)}catch(e){}
- if(id==='wisla'||id==='wars'){H.extras(c);return}
- var s0=stands,r0=ringStand;stands=function(){};ringStand=function(){};
- try{H.extras(c)}finally{stands=s0;ringStand=r0}}
-function wsEnsureStadium(c,name,HS){if(c._wsI)return;var id=null;try{id=hill3id(name,HS)}catch(e){}
- if(id==='wars')return;
- try{wislaStadium(c)}catch(e){if(window.console)console.warn('stadion podkowa',e)}}
+/* ===== Zakończenie wybiegu w kształcie podkowy (jak na Wiśle): bandy reklamowe + barierki =====
+   Półokrąg zamyka wybieg za strefą lądowania; proste odcinki łączą go z bandami wzdłuż zeskoku.
+   Trybuny skoczni zostają bez zmian. Wisła ma własny, pełny stadion, a Stadion Narodowy jest areną. */
+function wsHorseshoe(c,name,HS){
+ var id=null;try{id=hill3id(name,HS)}catch(e){}
+ if(id==='wisla'||id==='wars'||c._wsI||c._hsDone)return;
+ c._hsDone=1;
+ var T=THREE,hw=c.hw,R=hw+4,xe=c.G.xEnd/U3,xc=xe-4-R,k,a,sd;
+ var xa=X3(c,Math.max(c.HS*.85,c.K*.7));
+ if(xc-xa<12)xa=xc-12;
+ var txt=String(name||'').toUpperCase().replace(/\s*[—-].*$/,'');if(txt.length>14)txt=txt.slice(0,14);
+ var ms=[adMat('FIS','#14284a','#ffffff'),adMat('ORLEN','#e30613','#ffffff'),adMat(txt||'SKOKI','#1d6b4d','#ffffff'),adMat('SKOKI NARCIARSKIE','#f0c020','#14284a')];
+ var rail=c.M(0xcfd3d8),post=c.M(0x8f979f),bi=0;
+ c.tag('structure');
+ function panel(x,z,rot,w){var g=c.gy(x,z),o=c.bx(w,1,.12,ms[bi++%ms.length],x,g+.5,z);o.rotation.y=rot;(c._adB=c._adB||[]).push(o)}
+ function barrier(x,z,rot,w,zo,xo){var g=c.gy(x,z),r1=c.bx(w,.06,.06,rail,x,g+1.15,z);r1.rotation.y=rot;var r2=c.bx(w,.06,.06,rail,x,g+.8,z);r2.rotation.y=rot}
+ function postAt(x,z){var g=c.gy(x,z);c.bx(.07,1.25,.07,post,x,g+.62,z)}
+ /* proste odcinki wzdłuż wybiegu (bandy + barierki za nimi) */
+ [-1,1].forEach(function(sd){
+  var len=xc-xa,n=Math.max(2,Math.round(len/4.2)),w=len/n;
+  for(k=0;k<n;k++){var x=xa+w*(k+.5);panel(x,sd*R,0,w*.92);barrier(x,sd*(R+.9),0,w,0,0);postAt(xa+w*k,sd*(R+.9))}
+  postAt(xc,sd*(R+.9))});
+ /* półokrąg zamykający wybieg */
+ var N=Math.max(10,Math.round(Math.PI*R/4)),da=Math.PI/N,w2=2*R*Math.sin(da/2)*.96,Ro=R+.9,wo=2*Ro*Math.sin(da/2);
+ for(k=0;k<N;k++){a=-Math.PI/2+da*(k+.5);
+  panel(xc+Math.cos(a)*R,Math.sin(a)*R,-a-Math.PI/2,w2);
+  barrier(xc+Math.cos(a)*Ro,Math.sin(a)*Ro,-a-Math.PI/2,wo);
+  var a0=-Math.PI/2+da*k;postAt(xc+Math.cos(a0)*Ro,Math.sin(a0)*Ro)}
+ postAt(xc,Ro);
+ /* wejście zawodnika do bramki sponsorskiej dopasowuje się do początku półokręgu */
+ c._wsI={xc:xc-2.5,R:R,hs:1};
+}
 
 var HILLX={
 kulm:{sky:'day',led:0x9fd0ff,hw:21,deck:0x5b3a9a,fence:0x3d2b20,title:'KULM',dash:1,trees:.8,clear:6,
@@ -31172,7 +31192,7 @@ function mk3(CT,cv){
   for(var q=0;q<=nP;q++){var t=q/nP,p=c.inP(t),g0=gy(p.x,0);[-1.0,1.0].forEach(function(z){var top=new T.Vector3(p.x,p.y-.44/Math.cos(c.inAng(t)),z),bot=new T.Vector3(p.x,gy(p.x,z*1.9)-.04,z*1.9);if(top.y-bot.y>0.8&&!blockedSeg(top,bot,.3))beam(top,bot,(H&&H.pw)||.34,H&&H.pc?M(H.pc):mSteel)});
    if(q>0){var pp=c.inP((q-1)/nP),g1=gy(pp.x,0);[-1,1].forEach(function(z){var a=new T.Vector3(pp.x,pp.y-.44/Math.cos(c.inAng(t)),z),b=new T.Vector3(p.x,g0+(p.y-.44/Math.cos(c.inAng(t))-g0)*.35,z*1.585);if(a.y>g1+1&&!blockedSeg(a,b,.25)){var d=b.clone().sub(a),l=d.length();if(l>.7){var dn=d.clone().multiplyScalar(1/l),lw=((H&&H.pw)||.34)/2+.085,uA=new T.Vector3(0,pp.y-.44/Math.cos(c.inAng(t))-g1,-.9*z).normalize(),uB=new T.Vector3(0,p.y-.44/Math.cos(c.inAng(t))-g0,-.9*z).normalize(),cA=Math.hypot(dn.y*uA.z-dn.z*uA.y,dn.z*uA.x-dn.x*uA.z,dn.x*uA.y-dn.y*uA.x),cB=Math.hypot(dn.y*uB.z-dn.z*uB.y,dn.z*uB.x-dn.x*uB.z,dn.x*uB.y-dn.y*uB.x),tA=lw/Math.max(.35,cA),tB=lw/Math.max(.35,cB);if(l>tA+tB+.4)beam(a.clone().addScaledVector(dn,tA),b.clone().addScaledVector(dn,-tB),.14,mSteel)}}})}}}
  var cx=-9,cz=-hw-5;
- if(H){H.tower(c);wsRunExtras(c,H,name,HS)}else{
+ if(H){H.tower(c);H.extras(c)}else{
  stairsDeck(c,-1,0x747c80);
  /* wieża startowa (szklana, podświetlona) */
  var tg0=gy(T0.x-3,0),tH=T0.y+3-tg0,tw=bx(7,tH,6.6,mGlass,T0.x-3.1,tg0+tH/2,0);
@@ -31189,7 +31209,7 @@ function mk3(CT,cv){
  /* reflektory */
  for(var s4=K*0.45;s4<HS+50;s4+=34)[-1,1].forEach(function(sd){var ii=Math.min(G.n-1,Math.round(s4/0.5)),px=G.xs[ii]/U3,z=sd*(hw+7),y0=gy(px,z);bx(.22,15,.22,mSteel,px,y0+7.5,z);bx(1.6,.7,.9,E(0xfff3cf),px,y0+15.2,z-sd*.4)});
   }
- wsEnsureStadium(c,name,HS);
+ wsHorseshoe(c,name,HS);
  addCompetitionCrew(c,station.x/U3);
  // Service lodges occupy clear footprints beside the tower and the spectator area.
  var venuesScale=Math.min(1.23,Math.max(.8,.62+G.HS*.0036)),lodgeW=6.4*venuesScale,lodgeD=4.2*venuesScale;
@@ -31211,7 +31231,7 @@ function mk3(CT,cv){
   buildVillage(c,{H:H,G:G,name:name,HS:HS,hw:hw,summer:summer,night:WX.tod==='night',code:vCode,XS:XS,XE:XE,occ:function(x,z){return vBlk(x,z)||(occFn&&occFn(x,z))},onion:['ru','ua','by','bg','ro','rs','ge','am','mk'].indexOf(vCode)>=0,church:['jp','cn','kr','kz','tr','az'].indexOf(vCode)<0})}catch(eV){if(window.console)console.warn('village',eV)}
  var NT=Math.max(8,Math.round((cf.tr?1300:900)*(H&&H.trees!=null?H.trees:1))),tc=new T.Color(),TF=treeKinds(T,NT,summer,M),BXT=mkBlock(c);
  var treeSwap=new T.Matrix4(),treeTint=new T.Color(),tr2=0;for(var tries=0;tries<NT*3&&tr2<NT;tries++){var x3=XS+rd()*(XE-XS),z3=(rd()<.5?-1:1)*(hw+6+Math.pow(rd(),.8)*110);
-  if(x3<2&&Math.abs(z3)<9)continue;if(occFn&&occFn(x3,z3))continue;if(BXT(x3,z3))continue;if(H&&H.noTree&&H.noTree(x3,z3,G))continue;if((c._wsI||(H&&H.clear))&&Math.abs(z3)<hw+Math.max(c._wsI?20:0,(H&&H.clear)||0)&&x3>-5&&x3<G.xEnd/U3+(c._wsI?8:0))continue;if(x3<-3&&x3>T0.x-9&&Math.abs(z3)<11)continue;if(x3>-14&&x3<2&&Math.abs(z3)<hw+16&&z3<0&&Math.abs(z3-cz)<9)continue;
+  if(x3<2&&Math.abs(z3)<9)continue;if(occFn&&occFn(x3,z3))continue;if(BXT(x3,z3))continue;if(H&&H.noTree&&H.noTree(x3,z3,G))continue;if(H&&H.clear&&Math.abs(z3)<hw+H.clear&&x3>-5&&x3<G.xEnd/U3)continue;if(x3<-3&&x3>T0.x-9&&Math.abs(z3)<11)continue;if(x3>-14&&x3<2&&Math.abs(z3)<hw+16&&z3<0&&Math.abs(z3-cz)<9)continue;
   var sc2=.8+rd()*1.5,y3=gy(x3,z3);var kd=TF.pick(rd,H);TF.tint(kd,rd,tc);du.position.set(x3,y3,z3);du.rotation.set((rd()-.5)*.07,rd()*6.28,(rd()-.5)*.07);du.scale.set(sc2*(.85+rd()*.3),sc2*(.9+rd()*.25),sc2*(.85+rd()*.3));du.updateMatrix();var slot=kd.n++;
   if(z3<0 && tr2%3===0){
    var prefix=kd.profileCount||0;
