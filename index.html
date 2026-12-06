@@ -52576,7 +52576,7 @@ html.pss-wk-open{overflow:hidden;}
   ];
   var BUN={name:'Bułka z bananem Małysza',info:'Cztery losowo wybrane z siedmiu statystyk skokowych Twojego zawodnika dostają po losowej wartości od 90 do 110.'};
   var STAT_PL={approach:'Pozycja najazdowa',takeoff:'Wybicie',flight:'Lot',landing:'Lądowanie',mentality:'Psychika',strength:'Siła',iq:'IQ'};
-  var SW_AT=Date.UTC(2026,10,29,20,0,0),END_AT=Date.UTC(2026,11,6,20,0,0); /* 29.11.2026 21:00 CET → +7 dni (6.12.2026 21:00) */
+  var SW_AT=Date.UTC(2026,10,29,20,0,0),END_AT=Date.UTC(2026,11,13,20,0,0); /* 29.11.2026 21:00 CET → +14 dni (13.12.2026 21:00); przedłużono o 7 dni */
   function vis(){return Date.now()>=SW_AT?[2,3]:[0,1];}
   function prizeOf(b){return b===2?BUN:HELMET;}
   function prizeImg(b){return b===2?'mh':'h';}
@@ -52609,7 +52609,7 @@ html.pss-wk-open{overflow:hidden;}
      file:'Jan_Hoerl_Na_pewno_nie_pierwszy'}
   ];
 
-  /* plansza 4: „Pozostałe wyzwania” na tydzień 29.11.2026 21:00 → 6.12.2026 21:00 (sześć kart, każda niezależnie) */
+  /* plansza 4: „Pozostałe wyzwania” na tydzień 29.11.2026 21:00 → 13.12.2026 21:00, przedłużone o 7 dni (sześć kart, każda niezależnie) */
   var CARDS4=[
     {title:'Nie zawsze przez sukces',
      desc:'Jednych zawodników zapamiętujemy z powodu ich sukcesów. Są też tacy, których zapamiętujemy z innych powodów. Jednym z nich jest Ben Bayer, który jest chyba jedynym zawodnikiem mającym swoją własną jednostkę pomiarową',
@@ -53804,7 +53804,7 @@ SERIES.push({
   }
 });
 
-/* seria 4: Wyzwanie tygodnia — nowe „Pozostałe wyzwania” (29.11–6.12.2026) */
+/* seria 4: Wyzwanie tygodnia — nowe „Pozostałe wyzwania” (29.11–13.12.2026) */
 SERIES.push({
   id:'plansza4',title:'Pozostałe wyzwania II',subtitle:'Wyzwanie tygodnia',total:6,legend:false,
   open:function(){if(window.__pssWk&&window.__pssWk.open)window.__pssWk.open(3)},
