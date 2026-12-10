@@ -56846,6 +56846,10 @@ S .sn,S .ln{font-weight:800}
  #pssTrain #trPrompt{bottom:calc(5% + 312px);max-width:92vw}
  #pssTrain #trRpBar{bottom:calc(5% + 250px)}
 }
+/* ODDAJ SKOKI: pasek wybicia, pasek lotu i instrukcje - na dole, miedzy karta zawodnika (lewo) a wykresem wiatru (prawo) */
+#pssTrain.ctl-gap #trBar,#pssTrain.ctl-gap #trBal{top:auto;left:var(--ctlX);width:var(--ctlW);bottom:5%}
+#pssTrain.ctl-gap #trBarLbl,#pssTrain.ctl-gap #trBalLbl{top:auto;left:var(--ctlX);bottom:calc(5% + 28px)}
+#pssTrain.ctl-gap #trPrompt{left:var(--ctlX);bottom:calc(5% + 62px);max-width:var(--ctlW);padding:8px 14px;font-size:clamp(.8rem,1.5vw,1.15rem)}
 </style>
 
 
@@ -58203,8 +58207,24 @@ function pauseMenu(){
 }
 
 /* ---------- pętla ---------- */
+var ctlT=0;
+function ctlLayout(){
+  if(!D.root||!D.game||D.game.hidden)return;
+  var now=performance.now();if(now-ctlT<150)return;ctlT=now;
+  var on=false,x=0,w=0;
+  if(comp){
+    var g=D.game.getBoundingClientRect(),c=D.game.querySelector('#trCompCardW'),wd=D.game.querySelector('#jvWind');
+    if(c&&wd&&!wd.hidden&&c.offsetWidth&&wd.offsetWidth){
+      var cr=c.getBoundingClientRect(),wr=wd.getBoundingClientRect(),l=cr.right-g.left+14,r=wr.left-g.left-14,gap=r-l;
+      if(gap>=250){on=true;w=Math.min(380,gap);x=(l+r)/2}
+    }
+  }
+  if(D.root.classList.contains('ctl-gap')!==on)D.root.classList.toggle('ctl-gap',on);
+  if(on){D.root.style.setProperty('--ctlX',Math.round(x)+'px');D.root.style.setProperty('--ctlW',Math.round(w)+'px')}
+}
 function frame(now){
   raf=requestAnimationFrame(frame);
+  try{ctlLayout()}catch(e){}
   var dt=Math.min(.05,(now-lastT)/1000||.016);lastT=now;
   if(openF&&mode==='replay'){if(R&&RPL)try{frameReplay(dt)}catch(e){console.warn(e)}return}
   if(!openF||mode!=='play'||!R||!st)return;
