@@ -31957,14 +31957,15 @@ function mk3(CT,cv){
  function snwArm(S,sA,wr,el){var th=snwTh(S);if(!th)return;var c=th.c,pull=sm(c/.6),fw=sm((c-.6)/.2),rt=sm((c-.82)/.18),ex=fw*(1-rt);
   wr.set(sA.x+.04-.2*pull*(1-fw)+.3*ex,sA.y+.1+.36*pull*(1-fw)-.05*ex,sA.z+.1+.36*ex);el.set((sA.x+wr.x)/2-.05,(sA.y+wr.y)/2-.08,(sA.z+wr.z)/2+.06)}
  R.snowBusy=function(S){try{if(!snwAct(S)||S.J.fall||S.t<S.J.tEnd-.001)return false;return SNW.J!==S.J||SNW.m<14||SNW.balls.length>0}catch(e){return false}};
- function snwMesh(pool,geo,mat){var m=pool.pop();if(!m){m=new T.Mesh(geo,mat);m.frustumCulled=false}m.visible=true;sc.add(m);return m}
+ function snwMesh(pool,geo,mat){var m=pool.pop();if(!m){m=new T.Mesh(geo,mat);m.frustumCulled=false;if(geo===SNW.geo){var ol=new T.Mesh(geo,SNW.omat);ol.scale.setScalar(1.22);ol.frustumCulled=false;m.add(ol)}}m.visible=true;sc.add(m);return m}
+ function snwK(p,d0){var k=cam.position.distanceTo(p)/d0;return k<1?1:(k>4.5?4.5:k)}
  function snwFree(arr,pool,i){var o=arr[i];sc.remove(o.m);o.m.visible=false;pool.push(o.m);arr.splice(i,1)}
  function snwClear(){while(SNW.balls.length)snwFree(SNW.balls,SNW.poolB,SNW.balls.length-1);while(SNW.puffs.length)snwFree(SNW.puffs,SNW.poolP,SNW.puffs.length-1);SNW.acc=0;SNW.n=0;SNW.m=0;SNW.tc=0;SNW.rel=-1}
- function snwPuff(x,y,z){for(var k=0;k<7;k++){var m=snwMesh(SNW.poolP,SNW.pgeo,SNW.pmat);m.position.set(x,y,z);m.scale.setScalar(1);SNW.puffs.push({m:m,vx:(Math.random()-.5)*5,vy:1.5+Math.random()*3.5,vz:(Math.random()-.5)*5,life:.5+Math.random()*.25,age:0})}}
+ function snwPuff(x,y,z){var kk=snwK(new T.Vector3(x,y,z),12);for(var k=0;k<7;k++){var m=snwMesh(SNW.poolP,SNW.pgeo,SNW.pmat);m.position.set(x,y,z);m.scale.setScalar(kk);SNW.puffs.push({k:kk,m:m,vx:(Math.random()-.5)*5,vy:1.5+Math.random()*3.5,vz:(Math.random()-.5)*5,life:.5+Math.random()*.25,age:0})}}
  R.snowTick=function(S){
   var J=S&&S.J,nt=c3(S&&(S.snwNat||S.nat)),act=!summer&&J&&S.pl&&((S.host==='POL'&&nt==='GER')||(S.host==='GER'&&nt==='POL'));
   if(!act){if(SNW.J||SNW.balls.length||SNW.puffs.length){snwClear();SNW.J=null}return}
-  if(!SNW.geo){SNW.geo=new T.SphereGeometry(.21,8,6);SNW.mat=new T.MeshBasicMaterial({color:0xffffff});SNW.pgeo=new T.SphereGeometry(.1,5,4);SNW.pmat=new T.MeshBasicMaterial({color:0xf4f8ff})}
+  if(!SNW.geo){SNW.geo=new T.SphereGeometry(.21,10,8);SNW.mat=new T.MeshBasicMaterial({color:0xdde8fb});SNW.omat=new T.MeshBasicMaterial({color:0x27406b,side:T.BackSide});SNW.pgeo=new T.SphereGeometry(.12,6,5);SNW.pmat=new T.MeshBasicMaterial({color:0xaec6ee})}
   if(SNW.J!==J){snwClear();SNW.J=J}
   var dt=(S.paused||document.hidden)?0:Math.min(.1,S.dt||.016);
   var P=sg2.position,landed=S.t>=J.tEnd-.001,hitNow=S.t>=J.tLand+.12;
@@ -31986,12 +31987,12 @@ function mk3(CT,cv){
   }
   for(var i=SNW.balls.length-1;i>=0;i--){
    var b=SNW.balls[i];b.age+=dt;var u=Math.min(1,b.age/b.T),tx2=P.x+b.ox,ty2=P.y+1.0+b.oy,tz2=P.z+b.oz;if(b.out){tx2=b.tx;ty2=b.ty;tz2=b.tz}
-   b.m.position.set(b.sx+(tx2-b.sx)*u,b.sy+(ty2-b.sy)*u+4*b.arc*u*(1-u),b.sz+(tz2-b.sz)*u);
+   b.m.position.set(b.sx+(tx2-b.sx)*u,b.sy+(ty2-b.sy)*u+4*b.arc*u*(1-u),b.sz+(tz2-b.sz)*u);b.m.scale.setScalar(snwK(b.m.position,10));
    if(u>=1){snwPuff(b.m.position.x,b.m.position.y,b.m.position.z);snwFree(SNW.balls,SNW.poolB,i)}
   }
   for(var j=SNW.puffs.length-1;j>=0;j--){
    var q=SNW.puffs[j];q.age+=dt;if(q.age>=q.life){snwFree(SNW.puffs,SNW.poolP,j);continue}
-   q.vy-=9*dt;q.m.position.x+=q.vx*dt;q.m.position.y+=q.vy*dt;q.m.position.z+=q.vz*dt;q.m.scale.setScalar(Math.max(.05,1-q.age/q.life))
+   q.vy-=9*dt;q.m.position.x+=q.vx*dt;q.m.position.y+=q.vy*dt;q.m.position.z+=q.vz*dt;q.m.scale.setScalar(Math.max(.05,1-q.age/q.life)*(q.k||1))
   }
  };
  R.sc=sc;R.rn=rn;R.G=G;R.hideJumper=function(){sg2.visible=false};R.freeRender=function(t,dt){dt=Math.min(.2,dt||.016);if(rn.shadowMap&&t-(R._fs||-9)>.35){rn.shadowMap.needsUpdate=true;R._fs=t}TF.kinds.forEach(function(k){k.mesh.count=k.n});waitMotion(c,t);flagTickAll(c,performance.now()/1000);if(snowP){for(var si=0;si<300;si++){sa2[si*3+1]-=dt*2.5;sa2[si*3]+=dt*.6;if(sa2[si*3+1]<-8)sa2[si*3+1]=22}snAttr.needsUpdate=true;snowP.position.copy(cam.position)}rn.render(sc,cam)};
