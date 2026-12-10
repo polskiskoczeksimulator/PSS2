@@ -58211,14 +58211,15 @@ var ctlT=0;
 function ctlLayout(){
   if(!D.root||!D.game||D.game.hidden)return;
   var now=performance.now();if(now-ctlT<150)return;ctlT=now;
-  var on=false,x=0,w=0;
-  if(comp){
-    var g=D.game.getBoundingClientRect(),c=D.game.querySelector('#trCompCardW'),wd=D.game.querySelector('#jvWind');
-    if(c&&wd&&!wd.hidden&&c.offsetWidth&&wd.offsetWidth){
-      var cr=c.getBoundingClientRect(),wr=wd.getBoundingClientRect(),l=cr.right-g.left+14,r=wr.left-g.left-14,gap=r-l;
-      if(gap>=250){on=true;w=Math.min(380,gap);x=(l+r)/2}
-    }
-  }
+  var g=D.root.getBoundingClientRect(),on=false,x=0,w=0;
+  /* karta zawodnika: w konkursie #trCompCardW (w #trCompHud), w treningu #trInfo; wiatr: #jvWind (konkurs) lub #trWind (trening) */
+  var c=comp?D.root.querySelector('#trCompCardW'):D.root.querySelector('#trInfo');
+  var wd=comp?D.root.querySelector('#jvWind'):D.root.querySelector('#trWind');
+  var l=g.width*.03,r=g.width*.97;
+  if(c&&c.offsetWidth)l=c.getBoundingClientRect().right-g.left+14;
+  if(wd&&!wd.hidden&&wd.offsetWidth)r=wd.getBoundingClientRect().left-g.left-14;
+  var gap=r-l;
+  if(gap>=250){on=true;w=Math.min(380,gap);x=(l+r)/2}
   if(D.root.classList.contains('ctl-gap')!==on)D.root.classList.toggle('ctl-gap',on);
   if(on){D.root.style.setProperty('--ctlX',Math.round(x)+'px');D.root.style.setProperty('--ctlW',Math.round(w)+'px')}
 }
