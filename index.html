@@ -31743,10 +31743,30 @@ function mk3(CT,cv){
  function wkS(P,tw){if(tw<=0)return 0;if(tw<.5)return P.v*tw*tw;if(tw<P.tW-.5)return P.v*(tw-.25);var q=Math.max(0,P.tW-tw);return P.Lwk-P.v*q*q}
  function wkTw(P,s){if(s<=.25*P.v)return Math.sqrt(Math.max(0,s)/P.v);if(s<=P.Lwk-.25*P.v)return s/P.v+.25;return P.tW-Math.sqrt(Math.max(0,P.Lwk-s)/P.v)}
  /* kąt skrzydeł saloonu: otwierane czubkami nart, puszczone wahają się i wracają */
+ function wkDoorBuild(P){
+  /* v53: skrzydła reagują na REALNĄ geometrię nart i sylwetki (nie na czas). Obstacle = punkty nart/ciała w układzie bramki;
+     kąt skrzydła >= kąt kontaktu (skrzydło jest popychane czubkami, nie wchodzi w narty), a po puszczeniu wraca tłumioną sprężyną,
+     ale nie może zamknąć się przez tyły nart. */
+  var dt=.01,N=Math.ceil((P.tW+2.5)/dt)+1,al=P.side>0?Math.PI:0,ca=Math.cos(al),sa=Math.sin(al),LD=.8625,PL=-.875,PR=.90,
+   pts=[],u,v,tL=new Float32Array(N),tR=new Float32Array(N),aL=0,wL=0,aR=0,wR=0,pLo=[0,0],i,k,q;
+  for(u=-1.5;u<=1.65;u+=.05)[-1,1].forEach(function(sg){pts.push([u,sg*.32])});
+  for(i=0;i<N;i++){
+   var tw=i*dt,s=tw>0?P.s0+wkS(P,tw):P.s0,ps=wkPos(P,s),ch=Math.cos(ps.h),sh=Math.sin(ps.h),loL=-9,loR=-9;
+   for(k=0;k<pts.length;k++){q=pts[k];
+    var wx=ps.x+q[0]*ch-q[1]*sh,wz=ps.z+q[0]*sh+q[1]*ch,dx=wx-P.gx,dz=wz-P.gz,xl=dx*ca-dz*sa,zl=dx*sa+dz*ca,w=-zl,dL=xl-PL,dR=PR-xl,r;
+    if(dL>0){r=Math.sqrt(dL*dL+w*w);if(r<=LD+.02)loL=Math.max(loL,Math.atan2(w,dL))}
+    if(dR>0){r=Math.sqrt(dR*dR+w*w);if(r<=LD+.02)loR=Math.max(loR,Math.atan2(w,dR))}}
+   [0,1].forEach(function(d){
+    var a=d?aR:aL,om=d?wR:wL,lo=d?loR:loL,pv=pLo[d];
+    om+=(-100*a-4*om)*dt;a+=om*dt;
+    if(lo>-9&&a<lo){a=lo;om=pv>-9?(lo-pv)/dt:0;if(om<-3)om=-3}
+    if(a>1.45){a=1.45;om=0}
+    pLo[d]=lo;if(d){aR=a;wR=om;tR[i]=a}else{aL=a;wL=om;tL[i]=a}})}
+  P._dt=dt;P._dL=tL;P._dR=tR}
  function wkDoor(P,tw){
-  var tO=wkTw(P,P.sP-1.3),tC=wkTw(P,P.sP+1.3),TH=1.1;if(tw<tO)return 0;
-  var a0=TH*sm(Math.min(1,(tC-tO)/.4));if(tw<tC)return TH*sm(Math.min(1,(tw-tO)/.4));
-  var tau=tw-tC,w=10,z=.2,wd=w*Math.sqrt(1-z*z);return a0*Math.exp(-z*w*tau)*(Math.cos(wd*tau)+z*w/wd*Math.sin(wd*tau))}
+  if(!P._dL)wkDoorBuild(P);if(tw<=0)return[0,0];
+  var f=tw/P._dt,i=Math.min(P._dL.length-2,Math.floor(f)),t=Math.min(1,f-i);
+  return[P._dL[i]+(P._dL[i+1]-P._dL[i])*t,P._dR[i]+(P._dR[i+1]-P._dR[i])*t]}
  /* stan animacji w chwili S.walkT: stanie -> pochylenie -> zdjęcie nart -> narty na barki -> marsz przez bramkę */
  function wkStep(S,o){
   var J=S.J;if(!J||J.fall)return null;var P=wkEnsure(J);
@@ -31771,7 +31791,7 @@ function mk3(CT,cv){
    pitch=Math.atan2(gy(pos.x+hx*.6,pos.z+hz*.6)-gy(pos.x-hx*.6,pos.z-hz*.6),1.2);
   W.walk=true;W.h=pos.h;W.p=p;W.x=pos.x;W.y=yy;W.z=pos.z;W.yaw=-pos.h;W.pitch=pitch;W.sk=null;
   ow.x=pos.x*U3;ow.y=-yy*U3;
-  if(gDoorL&&tw>0){var da=wkDoor(P,tw);gDoorL.rotation.y=da;gDoorR.rotation.y=-da}
+  if(gDoorL&&tw>0){var da=wkDoor(P,tw);gDoorL.rotation.y=da[0];gDoorR.rotation.y=-da[1]}
   W.carry=function(sA,sB,wA,wB,eA,eB,fA,fB,zf){
    if(gb<=0)return;
    var ee=sm(e),L=.31*f,k=sm(Math.min(1,ee*1.6)),sk={};
@@ -31834,7 +31854,7 @@ function mk3(CT,cv){
   var wristA=V(hand[0],hand[1],handZ),wristB=V(hand[0],hand[1],-handZ);
   sA.lerpVectors(collar,pelvis,.13);sB.copy(sA);sA.z=.144;sB.z=-.144;
   shoulders[0].position.copy(sA);shoulders[1].position.copy(sB);
-  var elA=V(el[0],el[1],elZ),elB=V(el[0],el[1],-elZ);if(WK&&WK.carry)WK.carry(sA,sB,wristA,wristB,elA,elB,fA,fB,zf);arms[0](sA,elA,wristA);arms[1](sB,elB,wristB);
+  var elA=V(el[0],el[1],elZ),elB=V(el[0],el[1],-elZ);if(WK&&WK.carry)WK.carry(sA,sB,wristA,wristB,elA,elB,fA,fB,zf);try{snwArm(S,sA,wristA,elA)}catch(e){}arms[0](sA,elA,wristA);arms[1](sB,elB,wristB);
   gloves[0].position.copy(wristA);gloves[1].position.copy(wristB);
   hip.position.copy(V(Hp[0],Hp[1],0));hip.quaternion.copy(tor.quaternion);
   head.position.copy(V(hd[0],hd[1],0));
@@ -31930,10 +31950,16 @@ function mk3(CT,cv){
   }};
 
  /* ŚNIEŻKI: Niemiec w Polsce albo Polak w Niemczech – po lądowaniu kibice obrzucają go śnieżkami (POKAŻ i ODDAJ SKOKI KONKURSOWE) */
- var SNW={J:null,balls:[],puffs:[],poolB:[],poolP:[],acc:0,n:0,geo:null,mat:null,pgeo:null,pmat:null};
+ var SNW={J:null,balls:[],puffs:[],poolB:[],poolP:[],acc:0,n:0,geo:null,mat:null,pgeo:null,pmat:null,tc:0,rel:-1};
+ function snwAct(S){var J=S&&S.J,nt=c3(S&&S.nat);return !!(!summer&&J&&S.pl&&((S.host==='POL'&&nt==='GER')||(S.host==='GER'&&nt==='POL')))}
+ /* v53: rzut skoczka zaczyna się zaraz po zakończeniu animacji lądowania (ts>=1.6 s), PRZED marszem do bramki i wynikiem */
+ function snwTh(S){if(!snwAct(S)||S.walkOn||S.J.fall||S.t<S.J.tLand+1.6)return null;if(!(SNW.n<28||SNW.balls.length))return null;var c=SNW.tc/.42;return{c:c-Math.floor(c),k:Math.floor(c)}}
+ function snwArm(S,sA,wr,el){var th=snwTh(S);if(!th)return;var c=th.c,pull=sm(c/.6),fw=sm((c-.6)/.2),rt=sm((c-.82)/.18),ex=fw*(1-rt);
+  wr.set(sA.x+.04-.2*pull*(1-fw)+.3*ex,sA.y+.1+.36*pull*(1-fw)-.05*ex,sA.z+.1+.36*ex);el.set((sA.x+wr.x)/2-.05,(sA.y+wr.y)/2-.08,(sA.z+wr.z)/2+.06)}
+ R.snowBusy=function(S){try{if(!snwAct(S)||S.J.fall||S.t<S.J.tLand)return false;return SNW.J!==S.J||SNW.n<28||SNW.balls.length>0}catch(e){return false}};
  function snwMesh(pool,geo,mat){var m=pool.pop();if(!m){m=new T.Mesh(geo,mat);m.frustumCulled=false}m.visible=true;sc.add(m);return m}
  function snwFree(arr,pool,i){var o=arr[i];sc.remove(o.m);o.m.visible=false;pool.push(o.m);arr.splice(i,1)}
- function snwClear(){while(SNW.balls.length)snwFree(SNW.balls,SNW.poolB,SNW.balls.length-1);while(SNW.puffs.length)snwFree(SNW.puffs,SNW.poolP,SNW.puffs.length-1);SNW.acc=0;SNW.n=0}
+ function snwClear(){while(SNW.balls.length)snwFree(SNW.balls,SNW.poolB,SNW.balls.length-1);while(SNW.puffs.length)snwFree(SNW.puffs,SNW.poolP,SNW.puffs.length-1);SNW.acc=0;SNW.n=0;SNW.tc=0;SNW.rel=-1}
  function snwPuff(x,y,z){for(var k=0;k<7;k++){var m=snwMesh(SNW.poolP,SNW.pgeo,SNW.pmat);m.position.set(x,y,z);m.scale.setScalar(1);SNW.puffs.push({m:m,vx:(Math.random()-.5)*5,vy:1.5+Math.random()*3.5,vz:(Math.random()-.5)*5,life:.5+Math.random()*.25,age:0})}}
  R.snowTick=function(S){
   var J=S&&S.J,nt=c3(S&&S.nat),act=!summer&&J&&S.pl&&((S.host==='POL'&&nt==='GER')||(S.host==='GER'&&nt==='POL'));
@@ -31942,6 +31968,10 @@ function mk3(CT,cv){
   if(SNW.J!==J){snwClear();SNW.J=J}
   var dt=(S.paused||document.hidden)?0:Math.min(.1,S.dt||.016);
   var P=sg2.position,landed=S.t>=J.tLand;
+  if(snwTh(S)){SNW.tc+=dt;var thk=Math.floor(SNW.tc/.42),thc=SNW.tc/.42-thk;
+   if(thc>=.7&&SNW.rel<thk){SNW.rel=thk;var om=snwMesh(SNW.poolB,SNW.geo,SNW.mat),ox=P.x+5+Math.random()*5,oz=hw+3.5+Math.random()*3;
+    om.position.set(P.x,P.y+1.9,P.z+.3);SNW.balls.push({m:om,out:1,sx:P.x,sy:P.y+1.9,sz:P.z+.3,tx:ox,ty:gy(ox,oz)+1.8,tz:oz,age:0,T:.5,arc:1.6,ox:0,oy:0,oz:0})}}
+  else if(!landed||S.walkOn){SNW.tc=0;SNW.rel=-1}
   if(S.t<J.tLand-.2&&(SNW.n>0||SNW.balls.length)){snwClear()}
   if(landed&&SNW.n<28){
    if(SNW.n===0&&SNW.acc<=0)SNW.acc=.14*6;
@@ -31954,7 +31984,7 @@ function mk3(CT,cv){
    }
   }
   for(var i=SNW.balls.length-1;i>=0;i--){
-   var b=SNW.balls[i];b.age+=dt;var u=Math.min(1,b.age/b.T),tx2=P.x+b.ox,ty2=P.y+1.0+b.oy,tz2=P.z+b.oz;
+   var b=SNW.balls[i];b.age+=dt;var u=Math.min(1,b.age/b.T),tx2=P.x+b.ox,ty2=P.y+1.0+b.oy,tz2=P.z+b.oz;if(b.out){tx2=b.tx;ty2=b.ty;tz2=b.tz}
    b.m.position.set(b.sx+(tx2-b.sx)*u,b.sy+(ty2-b.sy)*u+4*b.arc*u*(1-u),b.sz+(tz2-b.sz)*u);
    if(u>=1){snwPuff(b.m.position.x,b.m.position.y,b.m.position.z);snwFree(SNW.balls,SNW.poolB,i)}
   }
@@ -32829,7 +32859,7 @@ function playJump(CT,round,introOnly=false){
  function loop(now){if(!ST||tok!==ST.tok)return;var dt=Math.max(0,(now-last)/1000);last=now;ST.dt=Math.min(.2,dt);
   var inCrowd=false;if(CRW&&CRW.left>0){inCrowd=true;if(ST.r3){if(!ST.paused&&!document.hidden)CRW.left-=dt;CRW.t=CRW.dur-CRW.left;ST.crowdShot=CRW;try{ST.r3.crowdShow(CRW.name)}catch(e){}}else{CRW.wait+=dt;if(CRW.wait>2)CRW.left=0}
    if(CRW.left<=0){inCrowd=false;ST.crowdShot=null;try{ST.r3&&ST.r3.crowdHide&&ST.r3.crowdHide()}catch(e){}}}
-  if(!inCrowd&&!ST.paused&&!document.hidden){clock=(CT.skipReplay&&!introOnly)?replayDuration:Math.min(replayDuration,clock+dt);elapsed=Math.max(0,clock);ST.t=replayTime(J,elapsed)}if(SP&&clock<0)SP.setT(clock+SP.pre);else if(SP)SP.setT(SP.pre+clock);if(s.dsqStart){ST.t=0;elapsed=0}ST.replayElapsed=elapsed;var t=ST.t;ST.pl=place(J,t);if(ST.wp&&!introOnly)try{var _ws=window.PSS_WIND.stateAt(ST.wf,t,J);ST.wp.set(_ws,window.PSS_WIND.posOf(t,J));if(ST.r3&&ST.r3.setWind)ST.r3.setWind(_ws.speed*4)}catch(e){}ST.walkOn=!introOnly&&!J.fall;if(ST.walkOn&&elapsed>=replayDuration&&ST.r3&&ST.r3.walkDur){var wd=ST.r3.walkDur(J);if(wd>0){if(ST.walkT==null)ST.walkT=CT.skipReplay?wd:0;if(!ST.paused&&!document.hidden)ST.walkT=Math.min(wd,ST.walkT+ST.dt)}}ST.walkOn=!introOnly&&!J.fall;if(ST.walkOn&&elapsed>=replayDuration&&ST.r3&&ST.r3.walkDur){var wd=ST.r3.walkDur(J);if(wd>0){if(ST.walkT==null)ST.walkT=CT.skipReplay?wd:0;if(!ST.paused&&!document.hidden)ST.walkT=Math.min(wd,ST.walkT+ST.dt)}}
+  if(!inCrowd&&!ST.paused&&!document.hidden){clock=(CT.skipReplay&&!introOnly)?replayDuration:Math.min(replayDuration,clock+dt);elapsed=Math.max(0,clock);ST.t=replayTime(J,elapsed)}if(SP&&clock<0)SP.setT(clock+SP.pre);else if(SP)SP.setT(SP.pre+clock);if(s.dsqStart){ST.t=0;elapsed=0}ST.replayElapsed=elapsed;var t=ST.t;ST.pl=place(J,t);if(ST.wp&&!introOnly)try{var _ws=window.PSS_WIND.stateAt(ST.wf,t,J);ST.wp.set(_ws,window.PSS_WIND.posOf(t,J));if(ST.r3&&ST.r3.setWind)ST.r3.setWind(_ws.speed*4)}catch(e){}ST.walkOn=!introOnly&&!J.fall;if(ST.walkOn&&elapsed>=replayDuration&&ST.r3&&ST.r3.walkDur&&(CT.skipReplay||!(ST.r3.snowBusy&&ST.r3.snowBusy(ST)))){var wd=ST.r3.walkDur(J);if(wd>0){if(ST.walkT==null)ST.walkT=CT.skipReplay?wd:0;if(!ST.paused&&!document.hidden)ST.walkT=Math.min(wd,ST.walkT+ST.dt)}}ST.walkOn=!introOnly&&!J.fall;if(ST.walkOn&&elapsed>=replayDuration&&ST.r3&&ST.r3.walkDur&&(CT.skipReplay||!(ST.r3.snowBusy&&ST.r3.snowBusy(ST)))){var wd=ST.r3.walkDur(J);if(wd>0){if(ST.walkT==null)ST.walkT=CT.skipReplay?wd:0;if(!ST.paused&&!document.hidden)ST.walkT=Math.min(wd,ST.walkT+ST.dt)}}
   if(introOnly&&clock>=0){startList(CT,round);return}
   const intro=introOnly;
   if(intro){
@@ -32845,7 +32875,7 @@ function playJump(CT,round,introOnly=false){
   speed.hidden=!timing;
   var L=$('jvLight'),LG=(SP&&clock<0)?SP.light():ST.pl.light;L.style.visibility=(intro||inCrowd)?'hidden':'visible';beat.style.visibility=wbox.style.visibility=inCrowd?'hidden':'';L.style.background=LG==='y'?'#ffd400':LG==='g'?'#18d94b':LG==='r'?'#e53935':'#444';L.style.boxShadow=LG==='y'?'0 0 18px #ffd400':LG==='g'?'0 0 18px #18d94b':LG==='r'?'0 0 18px #e53935':'none';
   if(!ST.cardHide&&t>J.tTake){cw.style.display='none';ST.cardHide=true}
-  if(!ST.shown&&(s.dsqStart?clock>=0:elapsed>=replayDuration)){ST.shown=true;showResult(CT,round,s)}
+  if(!ST.shown&&(s.dsqStart?clock>=0:(elapsed>=replayDuration&&(CT.skipReplay||!(ST.r3&&ST.r3.snowBusy&&ST.r3.snowBusy(ST)))))){ST.shown=true;showResult(CT,round,s)}
   if(ST.r3){try{ST.r3.render(ST)}catch(e){try{ST.r3.dispose()}catch(e2){}ST.r3=null;var c2=$('jv3');c2&&c2.remove();$('jvCv').style.visibility='visible'}}
   if(!ST.r3)(ST.view==='front'?drawSceneFront:ST.view==='rear'?drawSceneRear:ST.view==='pov'?drawScenePOV:drawScene)(now);ST.raf=requestAnimationFrame(loop)}
  ST.raf=requestAnimationFrame(loop)}
