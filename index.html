@@ -31854,7 +31854,7 @@ function mk3(CT,cv){
   var wristA=V(hand[0],hand[1],handZ),wristB=V(hand[0],hand[1],-handZ);
   sA.lerpVectors(collar,pelvis,.13);sB.copy(sA);sA.z=.144;sB.z=-.144;
   shoulders[0].position.copy(sA);shoulders[1].position.copy(sB);
-  var elA=V(el[0],el[1],elZ),elB=V(el[0],el[1],-elZ);if(WK&&WK.carry)WK.carry(sA,sB,wristA,wristB,elA,elB,fA,fB,zf);try{snwArm(S,sA,wristA,elA)}catch(e){}arms[0](sA,elA,wristA);arms[1](sB,elB,wristB);
+  var elA=V(el[0],el[1],elZ),elB=V(el[0],el[1],-elZ);if(WK&&WK.carry)WK.carry(sA,sB,wristA,wristB,elA,elB,fA,fB,zf);try{snwArm(S,sA,wristA,elA,sB,wristB,elB)}catch(e){}arms[0](sA,elA,wristA);arms[1](sB,elB,wristB);
   gloves[0].position.copy(wristA);gloves[1].position.copy(wristB);
   hip.position.copy(V(Hp[0],Hp[1],0));hip.quaternion.copy(tor.quaternion);
   head.position.copy(V(hd[0],hd[1],0));
@@ -31954,24 +31954,40 @@ function mk3(CT,cv){
  function snwAct(S){var J=S&&S.J,nt=c3(S&&(S.snwNat||S.nat));return !!(!summer&&J&&S.pl&&((S.host==='POL'&&nt==='GER')||(S.host==='GER'&&nt==='POL')))}
  /* v53: rzut skoczka zaczyna się zaraz po zakończeniu animacji lądowania (ts>=.9 s), PRZED marszem do bramki i wynikiem */
  function snwTh(S){if(!snwAct(S)||S.walkT!=null||S.J.fall||S.t<S.J.tEnd-.001)return null;if(!(SNW.m<14||SNW.balls.length))return null;var c=SNW.tc/.42;return{c:c-Math.floor(c),k:Math.floor(c)}}
- function snwArm(S,sA,wr,el){var th=snwTh(S);if(!th)return;var c=th.c,pull=sm(c/.6),fw=sm((c-.6)/.2),rt=sm((c-.82)/.18),ex=fw*(1-rt);
+ function snwArm(S,sA,wr,el,sB,wrB,elB){var th=snwTh(S);if(!th)return;var c=th.c,pull=sm(c/.6),fw=sm((c-.6)/.2),rt=sm((c-.82)/.18),ex=fw*(1-rt);
+  if(snwOutSide(th.k)<0&&sB){wrB.set(sB.x+.04-.2*pull*(1-fw)+.3*ex,sB.y+.1+.36*pull*(1-fw)-.05*ex,sB.z-.1-.36*ex);elB.set((sB.x+wrB.x)/2-.05,(sB.y+wrB.y)/2-.08,(sB.z+wrB.z)/2-.06);return}
   wr.set(sA.x+.04-.2*pull*(1-fw)+.3*ex,sA.y+.1+.36*pull*(1-fw)-.05*ex,sA.z+.1+.36*ex);el.set((sA.x+wr.x)/2-.05,(sA.y+wr.y)/2-.08,(sA.z+wr.z)/2+.06)}
  R.snowBusy=function(S){try{if(!snwAct(S)||S.J.fall||S.t<S.J.tEnd-.001)return false;return SNW.J!==S.J||SNW.m<14||SNW.balls.length>0}catch(e){return false}};
- function snwMesh(pool,geo,mat){var m=pool.pop();if(!m){m=new T.Mesh(geo,mat);m.frustumCulled=false;if(geo===SNW.geo){var ol=new T.Mesh(geo,SNW.omat);ol.scale.setScalar(1.22);ol.frustumCulled=false;m.add(ol)}}m.visible=true;sc.add(m);return m}
- function snwK(p,d0){var k=cam.position.distanceTo(p)/d0;return k<1?1:(k>4.5?4.5:k)}
+ function snwMesh(pool,geo,mat){var m=pool.pop();if(!m){m=new T.Mesh(geo,mat);m.frustumCulled=false;}m.visible=true;sc.add(m);return m}
+ function snwK(p,d0){var k=cam.position.distanceTo(p)/d0;return k<1?1:(k>3?3:k)}
+ /* strony skoczni, na których stoją kibice (trybuny + kibice przy zeskoku) – tylko stamtąd lecą śnieżki */
+ function snwSides(){var A=c.people||[];if(SNW.sd&&SNW.sdRef===A&&SNW.sdLen===A.length)return SNW.sd;var l=0,r=0,i,q,mx,s=[];
+  for(i=0;i<A.length;i++){q=A[i];if(q.z>hw+.5)r++;else if(q.z<-hw-.5)l++}
+  mx=Math.max(l,r);if(r>=6&&r>=mx*.12)s.push(1);if(l>=6&&l>=mx*.12)s.push(-1);if(!s.length)s=[-1,1];
+  SNW.sd=s;SNW.sdRef=A;SNW.sdLen=A.length;return s}
+ function snwOutSide(k){var s=snwSides();return s[k%s.length]}
+ /* kibice danej strony w oknie x; gdy ich brak w oknie – 12 najbliższych */
+ function snwPeople(sd,x0,x1){var A=c.people||[],o=[],i,q,mid=(x0+x1)/2;
+  for(i=0;i<A.length;i++){q=A[i];if(q.z*sd>hw+.5&&q.x>=x0&&q.x<=x1)o.push(q)}
+  if(o.length<3){var all=[];for(i=0;i<A.length;i++){q=A[i];if(q.z*sd>hw+.5)all.push(q)}all.sort(function(a,b){return Math.abs(a.x-mid)-Math.abs(b.x-mid)});o=all.slice(0,12)}
+  return o}
+ function snwGeo(){var g=new T.SphereGeometry(.11,12,9),p=g.attributes.position,i,x,y,z,h,k;
+  for(i=0;i<p.count;i++){x=p.getX(i);y=p.getY(i);z=p.getZ(i);h=Math.sin(x*91.7+y*57.3+z*33.1)*43758.5453;h-=Math.floor(h);k=1+(h-.5)*.12;p.setXYZ(i,x*k,y*k,z*k)}
+  g.computeVertexNormals();return g}
  function snwFree(arr,pool,i){var o=arr[i];sc.remove(o.m);o.m.visible=false;pool.push(o.m);arr.splice(i,1)}
  function snwClear(){while(SNW.balls.length)snwFree(SNW.balls,SNW.poolB,SNW.balls.length-1);while(SNW.puffs.length)snwFree(SNW.puffs,SNW.poolP,SNW.puffs.length-1);SNW.acc=0;SNW.n=0;SNW.m=0;SNW.tc=0;SNW.rel=-1}
  function snwPuff(x,y,z){var kk=snwK(new T.Vector3(x,y,z),12);for(var k=0;k<7;k++){var m=snwMesh(SNW.poolP,SNW.pgeo,SNW.pmat);m.position.set(x,y,z);m.scale.setScalar(kk);SNW.puffs.push({k:kk,m:m,vx:(Math.random()-.5)*5,vy:1.5+Math.random()*3.5,vz:(Math.random()-.5)*5,life:.5+Math.random()*.25,age:0})}}
  R.snowTick=function(S){
   var J=S&&S.J,nt=c3(S&&(S.snwNat||S.nat)),act=!summer&&J&&S.pl&&((S.host==='POL'&&nt==='GER')||(S.host==='GER'&&nt==='POL'));
   if(!act){if(SNW.J||SNW.balls.length||SNW.puffs.length){snwClear();SNW.J=null}return}
-  if(!SNW.geo){SNW.geo=new T.SphereGeometry(.21,10,8);SNW.mat=new T.MeshBasicMaterial({color:0xdde8fb});SNW.omat=new T.MeshBasicMaterial({color:0x27406b,side:T.BackSide});SNW.pgeo=new T.SphereGeometry(.12,6,5);SNW.pmat=new T.MeshBasicMaterial({color:0xaec6ee})}
+  if(!SNW.geo){SNW.geo=snwGeo();SNW.mat=new T.MeshLambertMaterial({color:0xffffff,emissive:0x454b55});SNW.pgeo=new T.SphereGeometry(.07,6,5);SNW.pmat=new T.MeshBasicMaterial({color:0xffffff})}
   if(SNW.J!==J){snwClear();SNW.J=J}
   var dt=(S.paused||document.hidden)?0:Math.min(.1,S.dt||.016);
   var P=sg2.position,landed=S.t>=J.tEnd-.001,hitNow=S.t>=J.tLand+.12;
   if(snwTh(S)){SNW.tc+=dt;var thk=Math.floor(SNW.tc/.42),thc=SNW.tc/.42-thk;
-   if(thc>=.7&&SNW.rel<thk){SNW.rel=thk;var om=snwMesh(SNW.poolB,SNW.geo,SNW.mat),ox=P.x+5+Math.random()*5,oz=hw+3.5+Math.random()*3;
-    om.position.set(P.x,P.y+1.9,P.z+.3);SNW.balls.push({m:om,out:1,sx:P.x,sy:P.y+1.9,sz:P.z+.3,tx:ox,ty:gy(ox,oz)+1.8,tz:oz,age:0,T:.5,arc:1.6,ox:0,oy:0,oz:0})}}
+   if(thc>=.7&&SNW.rel<thk){SNW.rel=thk;var om=snwMesh(SNW.poolB,SNW.geo,SNW.mat),osd=snwOutSide(thk),opp=snwPeople(osd,P.x+3,P.x+13),oq=opp.length?opp[Math.floor(Math.random()*opp.length)]:null,ox,oz,oy;
+    if(oq){ox=oq.x;oz=oq.z;oy=oq.y+1.4}else{ox=P.x+5+Math.random()*5;oz=osd*(hw+3.5+Math.random()*3);oy=gy(ox,oz)+1.8}
+    om.position.set(P.x,P.y+1.9,P.z+.3*osd);SNW.balls.push({m:om,out:1,sx:P.x,sy:P.y+1.9,sz:P.z+.3*osd,tx:ox,ty:oy,tz:oz,age:0,T:.5,arc:1.6,ox:0,oy:0,oz:0})}}
   else if(!landed||S.walkT!=null){SNW.tc=0;SNW.rel=-1}
   if(S.t<J.tLand+.05&&(SNW.n>0||SNW.m>0||SNW.balls.length)){snwClear()}
   var ph2=landed&&!J.fall,cnt=ph2?SNW.m:SNW.n,cap=ph2?14:28;
@@ -31980,14 +31996,15 @@ function mk3(CT,cv){
    else SNW.acc+=dt;
    while(SNW.acc>=.14&&cnt<cap){
     SNW.acc-=.14;cnt++;if(ph2)SNW.m=cnt;else SNW.n=cnt;
-    var vol=cnt<=6,sd=Math.random()<.5?-1:1,x=Math.max(2,P.x+(vol?Math.random()*8:Math.random()*16-2)),z=sd*(hw+(vol?2+Math.random()*3:3+Math.random()*5)),y=gy(x,z)+2.3+Math.random()*.8,hit=Math.random()<.7;
+    var vol=cnt<=6,sds=snwSides(),sd=sds[Math.floor(Math.random()*sds.length)],pp=snwPeople(sd,P.x-(vol?1:4),P.x+(vol?9:16)),q=pp.length?pp[Math.floor(Math.random()*pp.length)]:null,hit=Math.random()<.7,x,z,y;
+    if(q){x=q.x;z=q.z;y=q.y+1.55+Math.random()*.25}else{x=Math.max(2,P.x+(vol?Math.random()*8:Math.random()*16-2));z=sd*(hw+(vol?2+Math.random()*3:3+Math.random()*5));y=gy(x,z)+2.3+Math.random()*.8}
     var m=snwMesh(SNW.poolB,SNW.geo,SNW.mat);m.position.set(x,y,z);
     SNW.balls.push({m:m,sx:x,sy:y,sz:z,age:0,T:vol?.3+Math.random()*.2:.42+Math.random()*.28,arc:vol?.8+Math.random()*1:1.4+Math.random()*1.6,ox:0,oy:hit?0:-.8,oz:hit?(Math.random()-.5)*.5:(Math.random()<.5?-1:1)*(1.4+Math.random()*1.6)})
    }
   }
   for(var i=SNW.balls.length-1;i>=0;i--){
    var b=SNW.balls[i];b.age+=dt;var u=Math.min(1,b.age/b.T),tx2=P.x+b.ox,ty2=P.y+1.0+b.oy,tz2=P.z+b.oz;if(b.out){tx2=b.tx;ty2=b.ty;tz2=b.tz}
-   b.m.position.set(b.sx+(tx2-b.sx)*u,b.sy+(ty2-b.sy)*u+4*b.arc*u*(1-u),b.sz+(tz2-b.sz)*u);b.m.scale.setScalar(snwK(b.m.position,10));
+   b.m.position.set(b.sx+(tx2-b.sx)*u,b.sy+(ty2-b.sy)*u+4*b.arc*u*(1-u),b.sz+(tz2-b.sz)*u);b.m.scale.setScalar(snwK(b.m.position,13));
    if(u>=1){snwPuff(b.m.position.x,b.m.position.y,b.m.position.z);snwFree(SNW.balls,SNW.poolB,i)}
   }
   for(var j=SNW.puffs.length-1;j>=0;j--){
