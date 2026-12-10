@@ -31953,10 +31953,10 @@ function mk3(CT,cv){
  var SNW={J:null,balls:[],puffs:[],poolB:[],poolP:[],acc:0,n:0,geo:null,mat:null,pgeo:null,pmat:null,tc:0,rel:-1};
  function snwAct(S){var J=S&&S.J,nt=c3(S&&S.nat);return !!(!summer&&J&&S.pl&&((S.host==='POL'&&nt==='GER')||(S.host==='GER'&&nt==='POL')))}
  /* v53: rzut skoczka zaczyna się zaraz po zakończeniu animacji lądowania (ts>=.9 s), PRZED marszem do bramki i wynikiem */
- function snwTh(S){if(!snwAct(S)||S.walkT!=null||S.J.fall||S.t<S.J.tLand+.9)return null;if(!(SNW.n<28||SNW.balls.length))return null;var c=SNW.tc/.42;return{c:c-Math.floor(c),k:Math.floor(c)}}
+ function snwTh(S){if(!snwAct(S)||S.walkT!=null||S.J.fall||S.t<S.J.tEnd-.001)return null;if(!(SNW.n<28||SNW.balls.length))return null;var c=SNW.tc/.42;return{c:c-Math.floor(c),k:Math.floor(c)}}
  function snwArm(S,sA,wr,el){var th=snwTh(S);if(!th)return;var c=th.c,pull=sm(c/.6),fw=sm((c-.6)/.2),rt=sm((c-.82)/.18),ex=fw*(1-rt);
   wr.set(sA.x+.04-.2*pull*(1-fw)+.3*ex,sA.y+.1+.36*pull*(1-fw)-.05*ex,sA.z+.1+.36*ex);el.set((sA.x+wr.x)/2-.05,(sA.y+wr.y)/2-.08,(sA.z+wr.z)/2+.06)}
- R.snowBusy=function(S){try{if(!snwAct(S)||S.J.fall||S.t<S.J.tLand)return false;return SNW.J!==S.J||SNW.n<28||SNW.balls.length>0}catch(e){return false}};
+ R.snowBusy=function(S){try{if(!snwAct(S)||S.J.fall||S.t<S.J.tEnd-.001)return false;return SNW.J!==S.J||SNW.n<28||SNW.balls.length>0}catch(e){return false}};
  function snwMesh(pool,geo,mat){var m=pool.pop();if(!m){m=new T.Mesh(geo,mat);m.frustumCulled=false}m.visible=true;sc.add(m);return m}
  function snwFree(arr,pool,i){var o=arr[i];sc.remove(o.m);o.m.visible=false;pool.push(o.m);arr.splice(i,1)}
  function snwClear(){while(SNW.balls.length)snwFree(SNW.balls,SNW.poolB,SNW.balls.length-1);while(SNW.puffs.length)snwFree(SNW.puffs,SNW.poolP,SNW.puffs.length-1);SNW.acc=0;SNW.n=0;SNW.tc=0;SNW.rel=-1}
@@ -31967,12 +31967,12 @@ function mk3(CT,cv){
   if(!SNW.geo){SNW.geo=new T.SphereGeometry(.21,8,6);SNW.mat=new T.MeshBasicMaterial({color:0xffffff});SNW.pgeo=new T.SphereGeometry(.1,5,4);SNW.pmat=new T.MeshBasicMaterial({color:0xf4f8ff})}
   if(SNW.J!==J){snwClear();SNW.J=J}
   var dt=(S.paused||document.hidden)?0:Math.min(.1,S.dt||.016);
-  var P=sg2.position,landed=S.t>=J.tLand;
+  var P=sg2.position,landed=S.t>=J.tEnd-.001;
   if(snwTh(S)){SNW.tc+=dt;var thk=Math.floor(SNW.tc/.42),thc=SNW.tc/.42-thk;
    if(thc>=.7&&SNW.rel<thk){SNW.rel=thk;var om=snwMesh(SNW.poolB,SNW.geo,SNW.mat),ox=P.x+5+Math.random()*5,oz=hw+3.5+Math.random()*3;
     om.position.set(P.x,P.y+1.9,P.z+.3);SNW.balls.push({m:om,out:1,sx:P.x,sy:P.y+1.9,sz:P.z+.3,tx:ox,ty:gy(ox,oz)+1.8,tz:oz,age:0,T:.5,arc:1.6,ox:0,oy:0,oz:0})}}
   else if(!landed||S.walkT!=null){SNW.tc=0;SNW.rel=-1}
-  if(S.t<J.tLand-.2&&(SNW.n>0||SNW.balls.length)){snwClear()}
+  if(S.t<J.tEnd-.05&&(SNW.n>0||SNW.balls.length)){snwClear()}
   if(landed&&SNW.n<28){
    if(SNW.n===0&&SNW.acc<=0)SNW.acc=.14*6;
    else SNW.acc+=dt;
