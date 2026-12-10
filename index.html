@@ -2972,7 +2972,7 @@ window.PSS_FLAGS={uri:uri,url:url,scan:scan,has:function(i){return !!D[String(i|
 <script id="pss-wind">
 (function(){
 if(window.PSS_WIND)return;
-var K=12.5,NS=4,LEN=42;
+var K=12.5,NS=4,LEN=42,WIND_DIST_FRAC=1;
 function r1(x){var v=Math.round(x*10)/10;return v===0?0:v}
 function r2(x){var v=Math.round(x*100)/100;return v===0?0:v}
 function r3(x){return Math.round(x*1000)/1000}
@@ -3147,7 +3147,11 @@ function build(host){
   }}
 }
 window.PSS_WIND={K:K,gen:gen,tfEst:tfEst,zoneState:zoneState,live:live,final:final,stateAt:stateAt,recFor:recFor,recForReplay:recForReplay,fromPts:fromPts,fromAvg:fromAvg,valid:valid,posOf:posOf,mount:build,resultRow:resultRow,ptsTxt:ptsTxt,kind:kind,
-  pointsForAvg:function(a){return r1(-Number(a)*K)}};
+  pointsForAvg:function(a){return r1(-Number(a)*K)},
+  /* WPŁYW WIATRU NA ODLEGŁOŚĆ: avg>0 = wiatr pod narty (dalej), avg<0 = wiatr w plecy (krócej).
+     Zmiana odległości = dokładnie tyle metrów, ile równoważą punkty za wiatr (K pkt na 1 m/s, przeliczone przez punkty za metr). */
+  distShift:function(avg,perMeter){var pm=Number(perMeter)||1.8;return(Number(avg)||0)*K/pm*WIND_DIST_FRAC},
+  applyDist:function(d,avg,perMeter,cap){var s=(Number(avg)||0)*K/(Number(perMeter)||1.8)*WIND_DIST_FRAC,hi=Math.max(Number(cap)||1e9,d)+Math.max(0,s);return Math.round(Math.max(8,Math.min(hi,d+s))*2)/2}};
 })();
 
 </script>
@@ -7014,6 +7018,7 @@ addGeneratedWorldAthletes(player);player.seasonPoints=0;player.recentBestPlaceme
     else style=Math.max(42,Math.min(60,style));
 
     const WFx=window.PSS_WIND.gen(Math.random,window.PSS_WIND.tfEst(dist)),windSpeed=WFx.avg,wind=WFx.pts;
+    dist=window.PSS_WIND.applyDist(dist,WFx.avg,type.perMeter,hs+maxBeyondHs);
     const distancePoints=type.kBase+(dist-k)*type.perMeter;
     return {dist,style,wind,windSpeed,wf:WFx.rec,total:one(distancePoints+style+wind),fall};
   };
@@ -18227,6 +18232,7 @@ window.PSS_competitionRanks=competitionRanks;
     let style=roundHalf(sorted[1]+sorted[2]+sorted[3]); style=fall?Math.max(30,Math.min(40,style)):Math.max(45,Math.min(60,style));
     const WFx=window.PSS_WIND.gen(Math.random,window.PSS_WIND.tfEst(dist)),windSpeed=WFx.avg;
     const wind=WFx.pts;
+    dist=window.PSS_WIND.applyDist(dist,WFx.avg,type.perMeter,Number(course[3])+7);
     const gate=0;
     const distancePoints=one(type.kBase+(dist-course[2])*type.perMeter);
     const skillAdj=one((Number(effectiveOvr||60)-60)*0.10);
@@ -19557,6 +19563,7 @@ function PSS6_detailJump(ovr,course){
   style=fall?Math.max(30,Math.min(40,style)):Math.max(45,Math.min(60,style));
   const WFx=window.PSS_WIND.gen(Math.random,window.PSS_WIND.tfEst(dist)),windSpeed=WFx.avg;
   const wind=WFx.pts;
+  dist=window.PSS_WIND.applyDist(dist,WFx.avg,type.perMeter||2,hs+5);
   const gate=0;
   const distancePoints=one(Number(type.kBase||60)+(dist-Number(course[2]))*Number(type.perMeter||2));
   const skillAdj=one((Number(effectiveOvr||60)-60)*0.10);
@@ -28886,7 +28893,7 @@ function wsHorseshoe(c,name,HS){
  var id=null;try{id=hill3id(name,HS)}catch(e){}
  if(id==='wisla'||id==='wars'||c._wsI||c._hsDone)return;
  c._hsDone=1;
- var T=THREE,hw=c.hw,R=hw+4,xe=c.G.xEnd/U3,xc=xe-4-R,k,a,sd;
+ var T=THREE,hw=c.hw,R=hw+8,xe=c.G.xEnd/U3,xc=xe-4-R,k,a,sd;
  var xa=X3(c,Math.max(c.HS*.85,c.K*.7));
  if(xc-xa<12)xa=xc-12;
  var txt=String(name||'').toUpperCase().replace(/\s*[—-].*$/,'');if(txt.length>14)txt=txt.slice(0,14);
@@ -31724,12 +31731,12 @@ function mk3(CT,cv){
   for(i=1;i<=40;i++){pts.push([xL+s1*i/40,0]);cum.push(s1*i/40)}
   for(i=1;i<=40;i++){a=Math.PI/2*i/40;pts.push([xL+s1+R*Math.sin(a),sd*R*(1-Math.cos(a))]);cum.push(s1+R*a)}
   for(i=1;i<=10;i++){pts.push([gx,sd*(R+s3*i/10)]);cum.push(s1+Math.PI*R/2+s3*i/10)}
-  for(i=1;i<=12;i++){pts.push([gx,sd*(dz+i*.3)]);cum.push(Lp+i*.3)}
+  for(i=1;i<=9;i++){pts.push([gx,sd*(dz+i*.3)]);cum.push(Lp+i*.3)}
   var Lw=5,s0=Lp-Lw,L=cum[cum.length-1],Lwk=L-s0,v=Math.max(1.45,Lwk/9.5),tW=Lwk/v+.5,tP=0,tB=1.1,tR=.5,tL=1.25;
   return{x0:xL,gx:gx,gz:sd*zg,side:sd,pts:pts,cum:cum,L:L,s0:s0,Lwk:Lwk,sP:Lp+1.2-s0,run:run,v:v,tW:tW,tP:tP,tB:tB,tR:tR,tL:tL,total:tP+tB+tR+tL+tW+1.0}}
  function wkFence(P){try{if(!fm||!fm.instanceMatrix||!fmM0)return;var ar=fm.instanceMatrix.array;ar.set(fmM0);if(P)fs.forEach(function(s,i){var a=G.at(s),b=G.at(Math.min(s+2.2,fenceEnd)),xm=(a.x+b.x)/(2*U3);if(Math.abs(xm-P.gx)<3.2){var o=(i*2+(P.side>0?1:0))*16,q;for(q=0;q<12;q++)ar[o+q]=0}});fm.instanceMatrix.needsUpdate=true}catch(e){}}
  function wkEnsure(J){
-  if(wkJ!==J){wkJ=J;wkP=wkMake(J);var yb=Math.min(gy(wkP.gx-2.4,wkP.gz),gy(wkP.gx+2.4,wkP.gz));gateG.position.set(wkP.gx,yb-.06,wkP.gz);gateG.rotation.y=wkP.side>0?Math.PI:0;(c._adB||[]).forEach(function(o){o.visible=!(o.position.z*wkP.side>0&&Math.abs(o.position.x-wkP.gx)<4.25)});wkFence(wkP);wkBoardsHid=true}
+  if(wkJ!==J){wkJ=J;wkP=wkMake(J);var yb=Math.min(gy(wkP.gx-2.4,wkP.gz),gy(wkP.gx+2.4,wkP.gz));gateG.position.set(wkP.gx,yb-.06,wkP.gz);gateG.rotation.y=wkP.side>0?Math.PI:0;(c._adB||[]).forEach(function(o){o.visible=!(o.position.z*wkP.side>0&&Math.abs(o.position.x-wkP.gx)<4.25&&Math.abs(o.position.z)<Math.abs(wkP.gz)+3)});wkFence(wkP);wkBoardsHid=true}
   return wkP}
  function wkAt(P,s){s=Math.max(0,Math.min(P.L,s));var a=0,b=P.cum.length-1,m,f,seg;while(b-a>1){m=(a+b)>>1;if(P.cum[m]<=s)a=m;else b=m}seg=P.cum[b]-P.cum[a]||1;f=(s-P.cum[a])/seg;return[P.pts[a][0]+(P.pts[b][0]-P.pts[a][0])*f,P.pts[a][1]+(P.pts[b][1]-P.pts[a][1])*f]}
  function wkPos(P,s){var p=wkAt(P,s),a=wkAt(P,s-.4),b=wkAt(P,s+.4);return{x:p[0],z:p[1],h:Math.atan2(b[1]-a[1],b[0]-a[0])}}
@@ -31915,12 +31922,47 @@ function mk3(CT,cv){
   if(R.flagTick)R.flagTick(performance.now()*.001);
   if(S.crowdShot&&R.crowdCamSet){R.crowdCamSet(S.crowdShot,cam,ct);previousFov=cam.fov}
   cam.fov=lerp(previousFov,cam.fov,1-Math.exp(-dt*8));cam.lookAt(ct);cam.updateProjectionMatrix();
-  pl.position.set(tx+3,ty+11,10);if(snowP){for(var si=0;si<300;si++){sa2[si*3+1]-=dt*2.5;sa2[si*3]+=dt*.6;if(sa2[si*3+1]<-8)sa2[si*3+1]=22}snAttr.needsUpdate=true;snowP.position.copy(cam.position)}rn.render(sc,cam);
+  pl.position.set(tx+3,ty+11,10);if(snowP){for(var si=0;si<300;si++){sa2[si*3+1]-=dt*2.5;sa2[si*3]+=dt*.6;if(sa2[si*3+1]<-8)sa2[si*3+1]=22}snAttr.needsUpdate=true;snowP.position.copy(cam.position)}try{R.snowTick&&R.snowTick(S)}catch(e){}rn.render(sc,cam);
   if(marker){
    var tracked=view==='profile'&&ph==='fly';
    marker.style.display=tracked?'block':'none';
    if(tracked){head.getWorldPosition(markerPos).project(cam);marker.style.left=((markerPos.x+1)*50)+'%';marker.style.top='calc('+((1-markerPos.y)*50)+'% - 5px)'}
   }};
+
+ /* ŚNIEŻKI: Niemiec w Polsce albo Polak w Niemczech – po lądowaniu kibice obrzucają go śnieżkami (POKAŻ i ODDAJ SKOKI KONKURSOWE) */
+ var SNW={J:null,balls:[],puffs:[],poolB:[],poolP:[],acc:0,n:0,geo:null,mat:null,pgeo:null,pmat:null};
+ function snwMesh(pool,geo,mat){var m=pool.pop();if(!m){m=new T.Mesh(geo,mat);m.frustumCulled=false}m.visible=true;sc.add(m);return m}
+ function snwFree(arr,pool,i){var o=arr[i];sc.remove(o.m);o.m.visible=false;pool.push(o.m);arr.splice(i,1)}
+ function snwClear(){while(SNW.balls.length)snwFree(SNW.balls,SNW.poolB,SNW.balls.length-1);while(SNW.puffs.length)snwFree(SNW.puffs,SNW.poolP,SNW.puffs.length-1);SNW.acc=0;SNW.n=0}
+ function snwPuff(x,y,z){for(var k=0;k<7;k++){var m=snwMesh(SNW.poolP,SNW.pgeo,SNW.pmat);m.position.set(x,y,z);m.scale.setScalar(1);SNW.puffs.push({m:m,vx:(Math.random()-.5)*5,vy:1.5+Math.random()*3.5,vz:(Math.random()-.5)*5,life:.5+Math.random()*.25,age:0})}}
+ R.snowTick=function(S){
+  var J=S&&S.J,nt=c3(S&&S.nat),act=!summer&&J&&S.pl&&((S.host==='POL'&&nt==='GER')||(S.host==='GER'&&nt==='POL'));
+  if(!act){if(SNW.J||SNW.balls.length||SNW.puffs.length){snwClear();SNW.J=null}return}
+  if(!SNW.geo){SNW.geo=new T.SphereGeometry(.21,8,6);SNW.mat=new T.MeshBasicMaterial({color:0xffffff});SNW.pgeo=new T.SphereGeometry(.1,5,4);SNW.pmat=new T.MeshBasicMaterial({color:0xf4f8ff})}
+  if(SNW.J!==J){snwClear();SNW.J=J}
+  var dt=(S.paused||document.hidden)?0:Math.min(.1,S.dt||.016);
+  var P=sg2.position,landed=S.t>=J.tLand;
+  if(S.t<J.tLand-.2&&(SNW.n>0||SNW.balls.length)){snwClear()}
+  if(landed&&SNW.n<28){
+   if(SNW.n===0&&SNW.acc<=0)SNW.acc=.14*6;
+   else SNW.acc+=dt;
+   while(SNW.acc>=.14&&SNW.n<28){
+    SNW.acc-=.14;SNW.n++;
+    var vol=SNW.n<=6,sd=Math.random()<.5?-1:1,x=Math.max(2,P.x+(vol?Math.random()*8:Math.random()*16-2)),z=sd*(hw+(vol?2+Math.random()*3:3+Math.random()*5)),y=gy(x,z)+2.3+Math.random()*.8,hit=Math.random()<.7;
+    var m=snwMesh(SNW.poolB,SNW.geo,SNW.mat);m.position.set(x,y,z);
+    SNW.balls.push({m:m,sx:x,sy:y,sz:z,age:0,T:vol?.3+Math.random()*.2:.42+Math.random()*.28,arc:vol?.8+Math.random()*1:1.4+Math.random()*1.6,ox:0,oy:hit?0:-.8,oz:hit?(Math.random()-.5)*.5:(Math.random()<.5?-1:1)*(1.4+Math.random()*1.6)})
+   }
+  }
+  for(var i=SNW.balls.length-1;i>=0;i--){
+   var b=SNW.balls[i];b.age+=dt;var u=Math.min(1,b.age/b.T),tx2=P.x+b.ox,ty2=P.y+1.0+b.oy,tz2=P.z+b.oz;
+   b.m.position.set(b.sx+(tx2-b.sx)*u,b.sy+(ty2-b.sy)*u+4*b.arc*u*(1-u),b.sz+(tz2-b.sz)*u);
+   if(u>=1){snwPuff(b.m.position.x,b.m.position.y,b.m.position.z);snwFree(SNW.balls,SNW.poolB,i)}
+  }
+  for(var j=SNW.puffs.length-1;j>=0;j--){
+   var q=SNW.puffs[j];q.age+=dt;if(q.age>=q.life){snwFree(SNW.puffs,SNW.poolP,j);continue}
+   q.vy-=9*dt;q.m.position.x+=q.vx*dt;q.m.position.y+=q.vy*dt;q.m.position.z+=q.vz*dt;q.m.scale.setScalar(Math.max(.05,1-q.age/q.life))
+  }
+ };
  R.sc=sc;R.rn=rn;R.G=G;R.hideJumper=function(){sg2.visible=false};R.freeRender=function(t,dt){dt=Math.min(.2,dt||.016);if(rn.shadowMap&&t-(R._fs||-9)>.35){rn.shadowMap.needsUpdate=true;R._fs=t}TF.kinds.forEach(function(k){k.mesh.count=k.n});waitMotion(c,t);flagTickAll(c,performance.now()/1000);if(snowP){for(var si=0;si<300;si++){sa2[si*3+1]-=dt*2.5;sa2[si*3]+=dt*.6;if(sa2[si*3+1]<-8)sa2[si*3+1]=22}snAttr.needsUpdate=true;snowP.position.copy(cam.position)}rn.render(sc,cam)};
  R.software=!!rn.software;R.reg=reg;R.gy=gy;R.hw=hw;R.cam=cam;R.WX=WX;R.trees=treePos;R.T0=T0;R.HS=HS;R.H=H;R.setWind=function(v){c.wind=v};R.people=c.people||[];try{wsCrowdBanner(c,R,gy,sc,name)}catch(e){if(window.console)console.warn('transparent',e)}try{wsStandDecor(c,R,gy,sc,name,CT&&CT.row&&CT.row.name)}catch(e){if(window.console)console.warn('trybuny',e)}R.inP=c.inP;R.inAng=c.inAng;R.inH=c.inH;R.inSegs=c.inSegs;
  R.dispose=function(){if(marker)marker.style.display='none';window.removeEventListener('resize',resize);try{sun.shadow.map?.dispose();rn.dispose();var gl=rn.getContext(),ex=gl&&gl.getExtension('WEBGL_lose_context');ex&&ex.loseContext()}catch(e){}};
@@ -57951,11 +57993,12 @@ function action(){
   if(st.phase==='fly'){if(t-J.tTake<.7||st.pressedLand)return;st.pressedLand=true;st.tPress=t;
     if(t-J.tLand>=-.35)say('LĄDOWANIE!','mid');return}
 }
+function trWS(){try{var f=PSS_WIND.final(st.wf);return PSS_WIND.distShift(f.avg,G.K>=170?1.2:G.K>=100?1.8:2)}catch(e){return 0}}
 function decideTakeoff(e){
   var J0=st.J,H=G.HS,q=e<0?Math.exp(-Math.pow(e/.17,2)):Math.exp(-Math.pow(e/.10,2));
   st.eT=e;st.q=q;
-  var d=comp?comp.dist(q,.55):H*(.55+.46*q)*(1+.015*st.wind)*(1+(Math.random()-.5)*.03);
-  d=comp?clamp(d,8,comp.maxD):clamp(d,G.K*.5,H*1.06);st.D0=d;st.D=d;
+  var ws=trWS(),d=(comp?comp.dist(q,.55):H*(.55+.46*q)*(1+(Math.random()-.5)*.03))+ws;
+  d=comp?clamp(d,8,comp.maxD+Math.max(0,ws)):clamp(d,G.K*.5,H*1.06+Math.max(0,ws));st.D0=d;st.D=d;
   st.J=jv().buildJump(G,d,false,st.seed);
   var ae=Math.abs(e);
   if(ae<.06)say('IDEALNE WYBICIE!','good');else if(ae<.15)say('BARDZO DOBRE WYBICIE','good');else if(ae<.3)say('DOBRE WYBICIE','mid');else say(e<0?'ZA WCZEŚNIE!':'ZA PÓŹNO!','bad');
@@ -58047,7 +58090,7 @@ function step(dt){
     if(!st.pl)st.pl=[];if(!st.pw)st.pw=[];var _pk=Math.floor(Math.max(0,t-J.tTake)/.1);while(st.pl.length<=_pk&&st.pl.length<160){st.pl.push(Math.round(st.pit*100));st.pw.push(Math.round(st.wob*100))}
     if(!st.lock)flyPhys(t,dt);
     var F=flightStats();
-    if(!st.lock){st.D=comp?comp.dist(st.q,F.Q):clamp(st.D0*F.k,G.K*.5,G.HS*1.1);st.J=jv().buildJump(G,st.D,false,st.seed)}
+    if(!st.lock){st.D=comp?Math.max(8,comp.dist(st.q,F.Q)+trWS()):clamp(st.D0*F.k,G.K*.5,G.HS*1.1+Math.max(0,trWS()));st.J=jv().buildJump(G,st.D,false,st.seed)}
     D.balM.style.left=(50+50*st.pit)+'%';
     J=st.J;
     if(!st.fallSet&&t>=J.tLand-.8)setFall();J=st.J;
