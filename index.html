@@ -28232,8 +28232,8 @@ function hostCode(course){course=String(course||'');var base=course.split(' — 
  if(/^Planica/i.test(base))return'SLO';if(/^Oberstdorf/i.test(base))return'GER';if(/^(Bad Mitterndorf|Kulm)/i.test(base))return'AUT';
  return'UNK'}
 /* ===== GEOMETRIA SKOCZNI ===== */
-function buildGeo(K,HS,type){
- var G={K:K,HS:HS,type:type},a0=36*Math.PI/180,a1=28*Math.PI/180,T=HS*0.55+70;
+function buildGeo(K,HS,type,hname){
+ var G={K:K,HS:HS,type:type,pf:hillProf(hname,HS)},a0=36*Math.PI/180,a1=28*Math.PI/180,T=HS*0.55+70;
  G.L=(type==='fly'?40+K*.52:17+K*.53)*2.76;
  function ang(s){if(s<=K)return lerp(16*Math.PI/180,a0,sm(s/Math.max(8,K*.49)));if(s<=HS)return a0-(a0-a1)*(s-K)/Math.max(1,HS-K);var u=(s-HS)/T;if(u>=1)return 0;return a1*0.5*(1+Math.cos(Math.PI*u))}
  var TH=2.2+K*0.012,xs=[0],ys=[TH],ss=[0],x=0,y=TH,s=0,ds=0.5,end=HS+T+35;
@@ -28244,6 +28244,35 @@ function buildGeo(K,HS,type){
  G.at=function(sv){var u=Math.max(0,Math.min(xs.length-1,sv/ds)),i=Math.floor(u),j=Math.min(xs.length-1,i+1);return{x:lerp(xs[i],xs[j],u-i),y:lerp(ys[i],ys[j],u-i),a:ang(sv)}};
  G.yAtX=function(xv){if(xv<=0)return TH;if(xv>=x)return y;var lo=0,hi=xs.length-1;while(hi-lo>1){var m=(lo+hi)>>1;if(xs[m]<=xv)lo=m;else hi=m}var t=(xv-xs[lo])/(xs[hi]-xs[lo]||1);return ys[lo]+(ys[hi]-ys[lo])*t};
  G.ang=ang;return G}
+/* ===== v69: PROFILE LOTU SKOCZNI =====
+   Wysokość toru nad zeskokiem: c(w) = (1-w)^2 * ( TH + (2*TH + xl*tg*k)*w + 7*Hm*hm*bn*w^e ), w = 0..1 (odbicie..lądowanie).
+   k  - jak stromo skoczek rośnie zaraz po progu (1 = jak dotąd; >1 wybicie wysoko, <1 nisko),
+   e  - gdzie jest szczyt "bańki" (peak w = e/(e+2): 1.5 -> wcześnie, 2 -> środek, 3.5 -> późno),
+   hm - wysokość bańki (nośność), bn - normalizacja, żeby hm oznaczało realną wysokość szczytu niezależnie od e. */
+var PF0={k:1,e:2,hm:1,bn:1};
+var PFT=[
+ [/harrachov/i,{k:1.85,e:1.45,hm:1.7}],                 /* oba Harrachovy: bardzo wysokie wybicie */
+ [/vikersund/i,{k:.42,e:3.7,hm:1.35}],                  /* nisko, wysokość dopiero w 2. fazie */
+ [/ruka|kuusamo/i,{k:.48,e:3.5,hm:1.3}],
+ [/wisla/i,{k:.52,e:3.4,hm:1.25}],
+ [/sapporo|okurayama/i,{sap:1},110],                  /* duża: normalne wybicie + (nośność pod narty | problem z boku) */
+ [/planica/i,{k:.85,e:2.8,hm:1.3}],[/kulm|mitterndorf/i,{k:.9,e:2.6,hm:1.25}],[/oberstdorf/i,{k:1.05,e:2.2,hm:1.15}],
+ [/zakopane/i,{k:1.15,e:2,hm:1.05}],[/engelberg/i,{k:1.2,e:1.7,hm:.95}],[/bischofshofen/i,{k:1.05,e:2.3,hm:1}],
+ [/garmisch/i,{k:1.15,e:1.8,hm:.95}],[/innsbruck|bergisel/i,{k:1.25,e:1.6,hm:.9}],[/lahti/i,{k:.9,e:2.8,hm:1.1}],
+ [/oslo|holmenkollen/i,{k:1,e:2.4,hm:1.1}],[/willingen/i,{k:.95,e:2.4,hm:1.05}],[/klingenthal/i,{k:1.2,e:1.7,hm:.9}],
+ [/lillehammer/i,{k:.95,e:2.6,hm:1.05}],[/titisee/i,{k:1.1,e:1.9,hm:.95}],[/predazzo/i,{k:1,e:2.5,hm:1.1}],
+ [/zhangjia/i,{k:.85,e:3,hm:1.15}],[/lake placid/i,{k:1.1,e:1.8,hm:.95}],[/pragelato/i,{k:.9,e:2.7,hm:1}],
+ [/trondheim|granasen/i,{k:1,e:2.3,hm:1.05}],[/liberec/i,{k:1.1,e:1.9,hm:1}],[/pjongczang|pyeongchang|alpensia/i,{k:.95,e:2.6,hm:1.05}],
+ [/szczyrk/i,{k:1,e:2.2,hm:1}],[/erzurum|almaty|almaty|medeu/i,{k:.9,e:2.8,hm:1.1}],[/hinzenbach/i,{k:1.1,e:2,hm:1}]
+];
+function hillProf(name,HS){var n=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/gi,'l');
+ for(var i=0;i<PFT.length;i++){var t=PFT[i];if(t[0].test(n)&&(t[2]==null||HS>=t[2]))return t[1]}return null}
+function resolvePF(G,seed,dist){var b=G.pf||PF0,p;
+ if(b.sap){var r=rng(hash(String(seed==null?dist:seed)+'|sap'))();
+  p=r<.5?{k:1,e:3,hm:1.5}:{k:.95,e:2.6,hm:.62,drift:(r<.75?1:-1)*1.2}}   /* Sapporo: nośność pod narty / zepchnięcie z boku */
+ else p=b;
+ p={k:p.k!=null?p.k:1,e:p.e||2,hm:p.hm!=null?p.hm:1,drift:p.drift||0};
+ var pk=Math.pow(p.e/(p.e+2),p.e)*Math.pow(2/(p.e+2),2);p.bn=.0625/pk;return p}
 /* ===== OŚ CZASU JEDNEGO SKOKU ===== */
 var A35=35*Math.PI/180,A11=11*Math.PI/180;
 
@@ -28270,7 +28299,7 @@ function takeoffSpeedKmh(G,seed){
 function buildJump(G,dist,fall,seed){
  var J={G:G,fall:!!fall},K=G.K;
  J.vend=takeoffSpeedKmh(G,seed??dist)/3.6*U3;J.gate=gateStation(G);J.Lr=G.L-J.gate;J.table=Math.hypot(6,1.1);J.din=J.Lr+J.table;J.tSit=3.2;J.push=.84;J.releaseSpeed=2.8;J.pushDist=J.releaseSpeed*J.push/3;J.tin=2*(J.din-J.pushDist)/(J.vend+J.releaseSpeed);J.tTake=J.tSit+J.push+J.tin;
- var D=Math.max(.01,dist),land=G.at(D);J.D=D;J.xl=land.x;var uu=Math.max(0,Math.min(1,(D-0.85*K)/(G.HS+10-0.85*K)));J.Tf=Math.max(1.15,J.xl/(J.vend*Math.cos(INR_TT)*(.96+.10*uu)));J.vx=J.xl/J.Tf;J.Hm=4+0.065*J.xl;
+ var D=Math.max(.01,dist),land=G.at(D);J.D=D;J.xl=land.x;var uu=Math.max(0,Math.min(1,(D-0.85*K)/(G.HS+10-0.85*K)));J.Tf=Math.max(1.15,J.xl/(J.vend*Math.cos(INR_TT)*(.96+.10*uu)));J.vx=J.xl/J.Tf;J.Hm=4+0.065*J.xl;J.pf=resolvePF(G,seed,dist);
  J.tLand=J.tTake+J.Tf;J.v0=J.vx/(U3*Math.cos(land.a));var sStop=G.sEnd-8,run=Math.max(12,sStop-D);
  J.dec=fall?Math.max(J.v0/2.3,J.v0*J.v0/(2*run)):J.v0*J.v0/(2*run);J.tSlide=J.v0/J.dec;J.tEnd=J.tLand+J.tSlide;
  var kmh=J.vend/U3*3.6;
@@ -28278,7 +28307,7 @@ function buildJump(G,dist,fall,seed){
  var landingTime=takeoffTime+air;
  J.stops=[0,gateWait,gateWait+1.6,takeoffTime,landingTime,landingTime+4.3];
  J.frames=[0,J.tSit,J.tSit+J.push,J.tTake,J.tLand,J.tEnd];
- var q0=inrCurve(G.L).pt(J.gate);J.top={x:q0.x,y:-q0.h};return J}
+ var q0=inrCurve(G.L).pt(J.gate);J.top={x:q0.x,y:-q0.h};if(fall){try{flBuild(J,G,seed==null?dist:seed)}catch(e){J.fl=null;console.warn('Upadek v69: tryb zapasowy',e)}}return J}
 // Presentation seconds. Interpolate the physical clock with matching rates on each side of a phase boundary.
 var gateWait=2.8, takeoffTime=gateWait+13.5;
 function replayTime(J,elapsed){
@@ -28298,6 +28327,113 @@ var PC={hx:-0.32,hy:0.6,ta:1.35,aa:-0.5,tele:0},PE={hx:.28,hy:.78,ta:1.18,aa:-.7
 function crashPivot(o,rot,lift){var sa=o.sa,Px=.05,Py=-.62,c0=Math.cos(sa),s0=Math.sin(sa),c1=Math.cos(sa+rot),s1=Math.sin(sa+rot),k=2.5;
  o.x+=k*((Px*c0-Py*s0)-(Px*c1-Py*s1));o.y+=k*((Px*s0+Py*c0)-(Px*s1+Py*c1));
  o.x+=k*lift*Math.sin(sa);o.y-=k*lift*Math.cos(sa);o.rot=rot}
+/* ===== UPADEK v69: sprężynowa animacja pozy + kontakt ze stokiem + uderzenie/odbicie/tarcie =====
+   Trzy warianty (losowane deterministycznie z seeda skoku): 'face' (twarzą w dół), 'side' (bok + przetoczenie), 'back' (siad/na plecy).
+   Wynik: tabele 120 Hz w J.fl; place() tylko je interpoluje (powtórka/przewijanie działa deterministycznie). */
+var FLK=2.806,FLM=1.017,FLSL=.0811*2.76,
+FLCH=['hx','hy','ta','aa','tele','str','bal','phi','rho','psi','spA','spB','syA','syB'],
+FLW=[16,20,18,22,14,10,14,14,9,8,22,22,18,18],FLZ=[.75,.6,.55,.5,.8,1,.9,.65,.8,.8,.35,.35,.4,.4];
+function flKeys(kind,sg,RE){
+ var q=function(t){return [t].concat([].slice.call(arguments,1))};
+ /*        t   hx    hy    ta    aa   tele str  bal  phi   rho   psi    spA  spB  syA   syB */
+ if(kind==='face')return[
+  q(0,   0,   .62,  .50,  .50, .30, 0,  .9,  .10,  0,    0,     0,   0,   0,    0),
+  q(.14, .08, .44,  .90, 1.05, .15, 0,  .3,  .22,  0,    0,     0,   0,   0,    0),
+  q(.32, .40, .28, 1.28, 1.95, 0,   .35,0,   .25,  0,    sg*.10,.10,.10,0,    0),
+  q(.52, .72, .17, 1.48, 1.75, 0,   .75,0,   .12,  0,    sg*.20,.25,.20,sg*.15,-sg*.15),
+  q(.90, .90, .135,1.52, 1.50, 0,   .90,0,   .02,  0,    sg*.30,.10,.05,sg*.10,-sg*.10)];
+ if(kind==='side')return[
+  q(0,   0,   .62,  .50,  .50, .30, 0,  .9,  .10,  0,    0,     0,   0,   0,    0),
+  q(.14, .10, .42,  .95, 1.00, .15, 0,  .3,  .20,  .25*sg,0,    0,   0,   0,    0),
+  q(.34, .45, .26, 1.25, 1.80, 0,   .3, 0,   .22,  .55*RE*.18,sg*.15,.15,.15,0,   0),
+  q(.60, .70, .17, 1.40, 1.60, 0,   .6, 0,   .10,  .55*RE,  sg*.30,.25,.20,sg*.2,-sg*.2),
+  q(1.3, .80, .15, 1.42, 1.50, 0,   .7, 0,   .02,  .85*RE,  sg*.40,.10,.10,sg*.1,-sg*.1),
+  q(2.4, .80, .15, 1.42, 1.45, 0,   .7, 0,   .00,  RE,      sg*.40,.05,.05,0,    0)];
+ return[
+  q(0,  -.20, .58, -.25,  .90, .35, 0,  .9, -.05,  0,    0,     0,   0,   0,    0),
+  q(.15,-.45, .34, -.70, 1.20, .20, 0,  .5, -.12,  0,    0,     0,   0,   0,    0),
+  q(.35,-.62, .19,-1.20,  .80, 0,   .1, .1, -.10,  0,    sg*.10,.1, .1, 0,    0),
+  q(.62,-.74, .15,-1.50,  .35, 0,   .15,0,  -.05,  0,    sg*.20,.15,.12,sg*.1,-sg*.1),
+  q(1.2,-.74, .14,-1.52,  .20, 0,   .15,0,   0,    0,    sg*.25,.08,.05,0,    0)]}
+function flTgt(K,t){var i=0,o=[];if(t<=K[0][0])i=0;else{while(i<K.length-2&&t>K[i+1][0])i++}
+ var a=K[i],b=K[Math.min(i+1,K.length-1)],u=b[0]>a[0]?sm((t-a[0])/(b[0]-a[0])):1;if(t<=a[0])u=0;
+ for(var c=0;c<14;c++)o.push(a[c+1]+(b[c+1]-a[c+1])*u);return o}
+/* wysokość najniższego punktu szkieletu względem biodra (jednostki szkieletu) przy obrocie phi/rho/psi */
+function flContact(P,phi,rho,psi){
+ var hx=P[0],hy=P[1],ta=P[2],aa=P[3],te=P[4],w=P[5],bal=P[6],spA=P[10],spB=P[11],
+ Hp=[hx,-hy],Hb=[hx-.05,-hy+.03],F1=[te*.38,-.1],F2=[-te*.38,-.1];
+ if(w>0){F1[0]=lerp(F1[0],strFootX(Hp,-.1),w);F2[0]=lerp(F2[0],strFootX(Hb,-.1),w);ta=lerp(ta,Math.atan2(Hp[0]-F1[0],F1[1]-Hp[1]),w)}
+ var k1=strKnee(ik(F1,Hp,1),F1,Hp,w),k2=strKnee(ik(F2,Hb,1),F2,Hb,w),
+ S=[hx+.62*Math.sin(ta),-hy-.62*Math.cos(ta)],D=[S[0]+.22*Math.sin(ta+.35),S[1]-.22*Math.cos(ta+.35)],
+ W=[S[0]+.62*Math.sin(aa),S[1]+.62*Math.cos(aa)],E=[S[0]+.3*Math.sin(aa+.25),S[1]+.3*Math.cos(aa+.25)],
+ zh=lerp(.25,.85,bal),P3=[];
+ function add(x,yd,z,r){P3.push([x,-yd,z,r])}
+ add(hx,-hy,.1,.15);add(hx,-hy,-.1,.15);add(S[0],S[1],.14,.12);add(S[0],S[1],-.14,.12);add(D[0],D[1],0,.14);
+ add(W[0],W[1],zh,.08);add(W[0],W[1],-zh,.08);add(E[0],E[1],zh*.7,.08);add(E[0],E[1],-zh*.7,.08);
+ add(k1[0],k1[1],.15,.1);add(k2[0],k2[1],-.15,.1);add(F1[0],F1[1],.31,.08);add(F2[0],F2[1],-.31,.08);
+ var cA=Math.cos(spA),sA=Math.sin(spA),cB=Math.cos(spB),sB=Math.sin(spB);
+ P3.push([F1[0]-1.15*cA,-1.15*sA,.31,0],[F1[0]+1.82*cA,1.82*sA,.31,0],[F2[0]-1.15*cB,-1.15*sB,-.31,0],[F2[0]+1.82*cB,1.82*sB,-.31,0]);
+ var cf=Math.cos(phi),sf=Math.sin(phi),cr=Math.cos(rho),sr=Math.sin(rho),cy=Math.cos(psi),sy=Math.sin(psi),need=-1e9;
+ for(var i=0;i<P3.length;i++){var p=P3[i],x=p[0]-hx,y=p[1]-hy,z=p[2],y2=y*cr-z*sr,z1=y*sr+z*cr,x2=x*cy+z1*sy,n=-x2*sf+y2*cf-p[3];
+  if(-n>need)need=-n}
+ return need}
+function flRot(x,y,r){return[x*Math.cos(r)-y*Math.sin(r),x*Math.sin(r)+y*Math.cos(r)]}
+/* obrót figury wokół biodra (lot przed upadkiem) – zachowuje pozycję biodra */
+function flPivot(o,rot,p){var h=[p.hx,-p.hy],a=flRot(h[0],h[1],o.sa),b=flRot(h[0],h[1],o.sa+rot);o.x+=FLK*(a[0]-b[0]);o.y+=FLK*(a[1]-b[1]);o.rot=rot}
+function flBuild(J,G,seed){
+ var R=rng(hash('fall|'+seed)),kr=R(),kind=kr<.40?'face':kr<.72?'side':'back',sg=R()<.5?-1:1,jt=.88+R()*.26,
+ RE=sg*(Math.PI/2)*(1+Math.floor(R()*4)),K=flKeys(kind,sg,RE),th=(kind==='back'?.27:.47)*jt,Tstop=3.3+R()*.7,v0=J.v0,sc=Math.min(1.3,v0/26),
+ r0=K[0],p0={hx:r0[1],hy:r0[2],ta:r0[3],aa:r0[4],tele:r0[5]};
+ var kA=1.0+R()*.6,kB=.8+R()*.6;
+ J.fl={p0:p0,phi0:r0[8]};
+ /* stan pocz. biodra = koniec lotu (ciągłość z fazą lotu) */
+ var of=place(J,J.tLand-1e-4),h=[of.pose.hx,-of.pose.hy],rr=flRot(h[0],h[1],of.sa+of.rot),
+ Qx=of.x+FLK*rr[0]+Math.sin(of.sa)*FLSL,Qy=of.y+FLK*rr[1]-Math.cos(of.sa)*FLSL,s0=J.D,i,g;
+ for(i=0;i<5;i++){g=G.at(s0);s0+=((Qx-g.x)*Math.cos(g.a)+(Qy-g.y)*Math.sin(g.a))/U3}
+ g=G.at(s0);var n0=((Qx-g.x)*Math.sin(g.a)-(Qy-g.y)*Math.cos(g.a))/U3;
+ var bestAc=null;
+ function run(ac){
+  var dt=1/240,x=[],v=[],c,t=0,s=s0,sp=v0,hop=0,vh=-1,lat=0,stopped=false,tS=0,hit1=false,hit2=false,out={s:[],n:[],v:[],lat:[]},tg;
+  for(c=0;c<14;c++){x.push(c<5?[p0.hx,p0.hy,p0.ta,p0.aa,p0.tele][c]:c===6?1:c===7?r0[8]:0);v.push(0)}
+  hop=Math.max(0,Math.min(.4,n0-flContact(x,x[7],x[8],x[9])*FLM));
+  out.ch=[];for(c=0;c<14;c++)out.ch.push([]);
+  var step=0,N=Math.ceil(9/dt);
+  for(step=0;step<N;step++){
+   t=step*dt;tg=flTgt(K,t/jt);
+   for(c=0;c<14;c++){var a=FLW[c]*FLW[c]*(tg[c]-x[c])-2*FLZ[c]*FLW[c]*v[c];v[c]+=a*dt;x[c]+=v[c]*dt}
+   x[1]=Math.max(.1,x[1]);
+   var gi=G.at(s),gN=9.81*Math.cos(gi.a);
+   if(!hit1&&t>=th){hit1=true;var f=sc;
+    sp*=.86;vh+=(kind==='side'?1.0:1.4)*kA*f;
+    if(kind==='back'){v[7]+=-.6*f;v[2]+=-1.4*f;v[3]+=2.2*f;v[10]+=3.0*kA*f;v[11]+=2.4*kB*f}
+    else{v[7]+=-.9*f;v[2]+=-2.2*f;v[3]+=3.0*f;v[10]+=3.5*kA*f;v[11]+=2.8*kB*f;v[1]+=1.2*f}
+    v[9]+=sg*1.4*f;v[12]+=sg*2.5*f;v[13]-=sg*2.5*f;if(kind==='side')v[8]+=sg*(2.2+R()*1.2)*f}
+   if(!hit2&&t>=th+.40*jt){hit2=true;var f2=.5*sc;vh+=.9*kB*f2;sp*=.94;v[10]+=2*f2;v[11]+=2.5*f2;v[2]+=-1.2*f2;v[3]+=1.5*f2;v[9]+=sg*.8*f2}
+   vh-=gN*dt;hop+=vh*dt;if(hop<0){hop=0;vh=vh<-.4?-vh*.3:0}
+   if(!stopped){
+    if(t>=th){var u=sm((t-th)/.3),a_c=lerp(.3,ac,u),kk=.3*u;sp-=(a_c+kk*sp)*dt}
+    if(sp<.12&&t>th){sp=0;stopped=true;tS=t}
+    s+=sp*dt;var lf=sm((t-th)/.5);lat+=sp*Math.sin(x[9])*.3*lf*dt;lat=Math.max(-2.2,Math.min(2.2,lat))}
+   var cn=flContact(x,x[7],x[8],x[9])*FLM;
+   if(step%2===0){out.s.push(s);out.n.push(cn+hop);out.v.push(sp);out.lat.push(lat);for(c=0;c<14;c++)out.ch[c].push(x[c])}
+   if(stopped&&t>tS+.9)break}
+  out.T=t;out.tS=tS||t;out.sEnd=s;return out}
+ var ac=(function(){var vh=v0*.86,T=Tstop-th,k=.3;return .3*vh/(Math.exp(k*T)-1)*1+0})(),out;
+ for(i=0;i<9;i++){out=run(ac);if(out.sEnd<G.sEnd-10)break;ac*=1.25}
+ J.fl={p0:p0,phi0:r0[8],kind:kind,n:out.s.length,s:out.s,nn:out.n,v:out.v,lat:out.lat,ch:out.ch,v0:v0,T:out.T,G:G};
+ J.tSlide=out.T;J.tEnd=J.tLand+J.tSlide;J.dec=v0/Math.max(.5,out.tS);J.frames[5]=J.tEnd}
+function flPlace(J,ts,o){
+ var F=J.fl,G=F.G,m=F.n-1,q=Math.max(0,Math.min(m,ts*120)),i0=Math.min(m-1,Math.floor(q)),u=q-i0;
+ function c(a){return a[i0]+(a[i0+1]-a[i0])*u}
+ var s=c(F.s),n=c(F.nn),g=G.at(s),a=g.a,ch=F.ch,hx=c(ch[0]),hy=c(ch[1]),phi=c(ch[7]),rho=c(ch[8]),psi=c(ch[9]),
+ Qx=g.x+Math.sin(a)*n*U3,Qy=g.y-Math.cos(a)*n*U3,Qz=c(F.lat),
+ cy=Math.cos(psi),sy=Math.sin(psi),cr=Math.cos(rho),sr=Math.sin(rho),
+ Y=hy*cr,Z1=hy*sr,X=hx*cy+Z1*sy,Z=-hx*sy+Z1*cy,th=-(a+phi),
+ X2=X*Math.cos(th)-Y*Math.sin(th),Y2=X*Math.sin(th)+Y*Math.cos(th);
+ o.phase='slide';o.light='n';o.grip=0;o.sa=a;o.rot=phi;o.rollX=rho;o.yaw=psi;o.fl=1;
+ o.x=Qx-FLK*X2-Math.sin(a)*FLSL;o.y=Qy+FLK*Y2+Math.cos(a)*FLSL;o.dz=Qz-FLM*Z;
+ o.pose={hx:hx,hy:hy,ta:c(ch[2]),aa:c(ch[3]),tele:c(ch[4])};o.straight=Math.max(0,Math.min(1,c(ch[5])));o.balance=Math.max(0,Math.min(1,c(ch[6])));
+ o.sk=[c(ch[10]),c(ch[11]),c(ch[12]),c(ch[13])];o.spd=c(F.v)/F.v0;return o}
 function place(J,t){
  var G=J.G,o={x:0,y:0,sa:A35,rot:0,phase:'sit',light:'y',pose:seated,grip:1,travel:0,straight:0};
  if(t<J.tSit){o.x=J.top.x;o.y=J.top.y;return o}
@@ -28310,20 +28446,20 @@ function place(J,t){
  o.grip=0;
  if(t<J.tLand){var tf=t-J.tTake,u=tf/J.Tf;
   // Match the horizontal velocity of the last metre of the table at release.
-  var rel=Math.min(2,J.vend*Math.cos(INR_TT)/J.vx)-1,w=u+rel*u*(1-u)*(1-u),x=w*J.xl;o.phase='fly';o.light='n';
+  var pf=J.pf||PF0,rel=Math.min(2,J.vend*Math.cos(INR_TT)/J.vx)-1,w=u+rel*u*(1-u)*(1-u),x=w*J.xl;o.phase='fly';o.light='n';
   function py(w){
    // Clearance and its derivative match both the table tangent and the landing slope.
    var tangent=(G.ys[1]-G.ys[0])/(G.xs[1]-G.xs[0])-Math.tan(INR_TT);
-   return G.yAtX(w*J.xl)-(1-w)*(1-w)*(G.TH+(2*G.TH+J.xl*tangent)*w+J.Hm*7*w*w)
+   return G.yAtX(w*J.xl)-(1-w)*(1-w)*(G.TH+(2*G.TH+J.xl*tangent*pf.k)*w+J.Hm*7*pf.hm*pf.bn*Math.pow(w,pf.e))
   }
-  o.x=x;o.y=py(w);var wa=Math.max(0,w-.008),wb=Math.min(1,w+.008),tg=Math.atan2(py(wb)-py(wa),(wb-wa)*J.xl);o.tg=tg;
+  o.x=x;o.y=py(w);var wa=Math.max(0,w-.008),wb=Math.min(1,w+.008),tg=Math.atan2(py(wb)-py(wa),(wb-wa)*J.xl);o.tg=tg;if(pf.drift){var uf=tf/J.Tf;o.dz=pf.drift*sm((uf-.2)/.55)*(1-sm((uf-.82)/.18));o.rollX=.13*Math.sin(uf*11)*sm(uf*4)*(1-sm((uf-.85)/.15))}
   o.sa=tg-0.35;
   o.sa=lerp(INR_TT,o.sa,sm(tf/.45));o.sa=lerp(o.sa,G.ang(J.D),sm(1-(J.Tf-tf)/.55));var p;if(tf<0.5)p=mix(PE,PF,sm(tf/0.5));else p=PF;
   var rem=J.Tf-tf;if(rem<0.6)p=mix(p,PL,sm(1-rem/0.6));
-  var fq=0;if(J.fall&&rem<0.35){fq=sm(1-rem/.35);p=mix(p,{hx:-.45,hy:.32,ta:-.7,aa:.95,tele:.28},fq)}o.pose=p;o.balance=sm(1-rem/.7);
+  var fq=0;if(J.fl&&rem<0.4){fq=sm(1-rem/.4);p=mix(p,J.fl.p0,fq)}else if(J.fall&&!J.fl&&rem<0.35){fq=sm(1-rem/.35);p=mix(p,{hx:-.45,hy:.32,ta:-.7,aa:.95,tele:.28},fq)}o.pose=p;o.balance=sm(1-rem/.7);
   /* LOT: nogi i sylwetka zawsze proste, niezależnie od stylu lotu. Waga rośnie po odbiciu, a gaśnie przy przygotowaniu do lądowania i przy upadku (tam zgięcie kolan jest naturalne). */
-  o.straight=sm(tf/.5)*(1-sm(1-rem/.6))*(J.fall?1-sm(1-rem/.35):1);if(fq>0)crashPivot(o,.45*fq,0);return o}
- var ts=t-J.tLand;o.phase='slide';o.balance=1-sm(ts/.27);o.light='n';var tt=Math.min(ts,J.tSlide),sp=J.D+J.v0*tt-0.5*J.dec*tt*tt,g=G.at(sp);
+  o.straight=sm(tf/.5)*(1-sm(1-rem/.6))*(J.fall?1-sm(1-rem/.35):1);if(fq>0){if(J.fl)flPivot(o,J.fl.phi0*fq,p);else crashPivot(o,.45*fq,0)}return o}
+ var ts=t-J.tLand;if(J.fl)return flPlace(J,ts,o);o.phase='slide';o.balance=1-sm(ts/.27);o.light='n';var tt=Math.min(ts,J.tSlide),sp=J.D+J.v0*tt-0.5*J.dec*tt*tt,g=G.at(sp);
  o.x=g.x;o.y=g.y;o.sa=g.a;
  if(J.fall){var T=Math.max(.8,J.tSlide),u=Math.min(1,ts/T),
   K0={hx:-.45,hy:.32,ta:-.7,aa:.95,tele:.28},K1={hx:-.05,hy:.46,ta:1.0,aa:-.35,tele:.12},K2={hx:-.25,hy:.4,ta:.2,aa:1.1,tele:-.1},K3={hx:-.8,hy:.18,ta:-1.38,aa:-1.7,tele:.35},
@@ -28459,7 +28595,7 @@ function lowerBound(a,x){var lo=0,hi=a.length,m;while(lo<hi){m=(lo+hi)>>1;if(a[m
 /* wysokosc terenu (Y w gore) pod danym x: najazd -> stol -> zeskok */
 function groundUp(G,x){if(x<-6)return inrCurve(G.L).hAtX(x);if(x<0)return -x*1.1/6;return -G.yAtX(x)}
 function pathAng(o){var p=o.phase;return p==='fly'?(o.tg||0):p==='table'?A11:p==='slide'?o.sa:p==='in'?o.sa:A35}
-function speedN(J,o,t){var p=o.phase;if(p==='sit')return 0;if(p==='in')return Math.min(1,Math.max(0,(t-J.tSit)/J.tin))*0.85;if(p==='table'||p==='fly')return 1;var ts=Math.min(Math.max(0,t-J.tLand),J.tSlide);return Math.max(0,1-J.dec*ts/J.v0)}
+function speedN(J,o,t){var p=o.phase;if(p==='sit')return 0;if(p==='in')return Math.min(1,Math.max(0,(t-J.tSit)/J.tin))*0.85;if(p==='table'||p==='fly')return 1;var ts=Math.min(Math.max(0,t-J.tLand),J.tSlide);if(J.fl)return Math.max(0,Math.min(1,o.spd==null?1:o.spd));return Math.max(0,1-J.dec*ts/J.v0)}
 function vOpen(J,o,t){if(o.phase!=='fly')return 0;var tf=t-J.tTake,v=sm(tf/0.5),rem=J.Tf-tf;if(rem<0.6)v*=1-sm(1-rem/0.6);return v}
 function gear3(){var n=c3(ST.nat);GS=SUIT[n]||'#1d3557';GH=HELM[n]||'#f4f4f4';GK='#ffd400';if(ST.gear){GS=ST.gear.suit;if(ST.gear.helm&&ST.gear.helm.color)GH=ST.gear.helm.color;if(ST.gear.ski&&ST.gear.ski.color)GK=ST.gear.ski.color}}
 /* ---- dane pomocnicze skoczni (raz na zeskok): szerokosc, linie, kibice, kolory ---- */
@@ -28634,7 +28770,7 @@ function drawScenePOV(now){
  if(ph!=='fly')ey=Math.max(ey,groundUp(ST.G,ex)+.15);
  var sp=speedN(J,pl,t),amp=(ph==='in'||ph==='fly'||ph==='table'?1.4:ph==='slide'?0.8*sp:0)*DPR*(ph==='in'?sp:1),
   ox=(Math.sin(t*53)+Math.sin(t*37.3+1))*0.5*amp,oy=(Math.sin(t*61+2)+Math.sin(t*29))*0.5*amp,
-  roll=J.fall&&(ph==='slide'||ph==='fly')?Math.sin(pl.rot)*0.55:(ph==='fly'?0.012*Math.sin(t*3.1):0);
+  roll=J.fall&&(ph==='slide'||ph==='fly')?Math.sin(pl.rot)*(J.fl?.1:0.55):(ph==='fly'?0.012*Math.sin(t*3.1):0);
  setCam(ex,ey,0,cm.p,Math.min(Hh*0.58,W*0.6),W/2,Hh/2);
  c.setTransform(1,0,0,1,0,0);c.translate(W/2+ox,Hh/2+oy);c.rotate(roll);c.translate(-W/2,-Hh/2);c.lineJoin='round';
  world3(c,k);
@@ -31867,7 +32003,7 @@ function mk3(CT,cv){
   flagTickAll(c,performance.now()/1000);var o=S.pl,p=o.pose,sa=o.sa+o.rot,nat=c3(S.nat);var WK=null;gateG.visible=!!S.walkOn;if(!S.walkOn&&wkBoardsHid){(c._adB||[]).forEach(function(o){o.visible=true});wkFence(null);wkBoardsHid=false;wkJ=null}if(S.walkOn){try{WK=wkStep(S,o)}catch(e){console.warn('Marsz',e);WK=null}}if(WK){o=WK.o;p=WK.p}
   var suit=SUIT[nat]||'#1d3557',helm=HELM[nat]||'#f4f4f4',ski='#ffd400';if(S.gear){suit=S.gear.suit||suit;if(S.gear.helm&&S.gear.helm.color)helm=S.gear.helm.color;ski=(S.gear.ski&&S.gear.ski.color)||S.gear.ski||ski}
   mSuit.color.set(suit);applyDesign(S.gear&&S.gear.design,suit);applyHelm(helm,S.gear&&S.gear.helm);applySki(S.gear&&S.gear.ski&&typeof S.gear.ski==='object'?S.gear.ski:{id:'',color:typeof ski==='string'?ski:'#ffd400'});
-  var strW=o.phase==='fly'?(o.straight||0):0,sks=(S.skiStyle||0)*.28,gapK=o.phase==='fly'?1-.2*Math.max(0,Math.min(1,(p.hx-.1)/.76)):1,Hp=[p.hx,-p.hy*gapK],Hb=[Hp[0]-.05,Hp[1]+.03],
+  var strW=(o.phase==='fly'||o.fl)?(o.straight||0):0,sks=(S.skiStyle||0)*.28,gapK=o.phase==='fly'?1-.2*Math.max(0,Math.min(1,(p.hx-.1)/.76)):1,Hp=[p.hx,-p.hy*gapK],Hb=[Hp[0]-.05,Hp[1]+.03],
   F1=[p.tele*.38+sks,-.1],F2=[-p.tele*.38+sks,-.1];if(WK&&WK.F1){F1=WK.F1;F2=WK.F2}
   /* nogi zawsze proste: stopa dobierana do długości nogi (nie wysuwamy nart do przodu), tułów w jednej linii z nogami */
   if(strW>0){F1[0]=lerp(F1[0],strFootX(Hp,F1[1]),strW);F2[0]=lerp(F2[0],strFootX(Hb,F2[1]),strW);p=Object.assign({},p,{ta:lerp(p.ta,Math.atan2(Hp[0]-F1[0],F1[1]-Hp[1]),strW)})}
@@ -31908,10 +32044,10 @@ function mk3(CT,cv){
   var opening=.26*spl*sm(progress/.10)*sm((1-progress)/.17)+.048*air*Math.sin(cycle*2.3);
   skA.rotation.y=-opening;skB.rotation.y=opening;
   skA.rotation.x=air*(.07+.055*Math.sin(cycle*2));skB.rotation.x=-air*(.07+.055*Math.sin(cycle*2+.45));
-  skA.rotation.z=air*.032*Math.sin(cycle*2.5)-(S.skiStyle||0)*.07;skB.rotation.z=air*.032*Math.sin(cycle*2.5+.65)-(S.skiStyle||0)*.07;
+  skA.rotation.z=air*.032*Math.sin(cycle*2.5)-(S.skiStyle||0)*.07;skB.rotation.z=air*.032*Math.sin(cycle*2.5+.65)-(S.skiStyle||0)*.07;bt1.rotation.z=0;bt2.rotation.z=0;if(o.sk){skA.rotation.z+=o.sk[0];skB.rotation.z+=o.sk[1];skA.rotation.y+=o.sk[2];skB.rotation.y+=o.sk[3];bt1.rotation.z=o.sk[0];bt2.rotation.z=o.sk[1]}
   sg2.position.set(o.x/U3+Math.sin(o.sa)*soleLift,-o.y/U3+Math.cos(o.sa)*soleLift,S.lat||0);
-  sg2.rotation.z=-(o.sa+((o.phase==='fly'||(o.phase==='slide'&&S.J&&S.J.fall))?(o.rot||0):0));sg2.rotation.x=(S.roll||0)+(o.rollX||0);sg2.position.z+=(o.dz||0);sg2.rotation.y=0;if(WK){if(WK.arc){sg2.position.z=WK.z;sg2.rotation.y=-WK.h}else{sg2.position.set(WK.x,WK.y,WK.z);sg2.rotation.set(0,WK.yaw,WK.pitch);if(WK.sk){skA.position.set(WK.sk.A[0],WK.sk.A[1],WK.sk.A[2]);skA.rotation.set(WK.sk.A[3],WK.sk.A[4],WK.sk.A[5]);skB.position.set(WK.sk.B[0],WK.sk.B[1],WK.sk.B[2]);skB.rotation.set(WK.sk.B[3],WK.sk.B[4],WK.sk.B[5])}}}
-  if(o.phase==='slide'||o.phase==='in'||o.phase==='sit'||o.phase==='push'||o.phase==='table'){
+  sg2.rotation.order=o.fl?'ZYX':'XYZ';sg2.rotation.z=-(o.sa+((o.phase==='fly'||(o.phase==='slide'&&S.J&&S.J.fall))?(o.rot||0):0));sg2.rotation.x=(S.roll||0)+(o.rollX||0);sg2.position.z+=(o.dz||0);sg2.rotation.y=o.fl?(o.yaw||0):0;if(WK){if(WK.arc){sg2.position.z=WK.z;sg2.rotation.y=-WK.h}else{sg2.position.set(WK.x,WK.y,WK.z);sg2.rotation.set(0,WK.yaw,WK.pitch);if(WK.sk){skA.position.set(WK.sk.A[0],WK.sk.A[1],WK.sk.A[2]);skA.rotation.set(WK.sk.A[3],WK.sk.A[4],WK.sk.A[5]);skB.position.set(WK.sk.B[0],WK.sk.B[1],WK.sk.B[2]);skB.rotation.set(WK.sk.B[3],WK.sk.B[4],WK.sk.B[5])}}}
+  if(!o.fl&&(o.phase==='slide'||o.phase==='in'||o.phase==='sit'||o.phase==='push'||o.phase==='table')){
    var dz=0,co=Math.cos(o.sa),si=Math.sin(o.sa);
    [skA,skB].forEach(function(ski){[-.96,.28,1.52].forEach(function(along){
     var u=(ski.position.x+along)*scaleJ,n=-.0175*scaleJ;
@@ -32665,7 +32801,7 @@ function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 let replayQueue=[];
 function startRun(res,plan,summer,manual){
  const row=plan.row,K=Number(res.k)||120,HS=Number(res.hs)||K+15,type=res.hillType||(K>=170?'fly':K>=100?'large':'normal');
- const G=buildGeo(K,HS,type),host=hostCode(res.course);
+ const G=buildGeo(K,HS,type,res.course),host=hostCode(res.course);
  const CT={summer:!!summer,res,row,G,host,th:theme(String(res.course)+K),nat:row.nation,fans:buildFans(G,host,res.course+K),plan};
  CT.date=window.pssBroadcastDate?.(readP(),res);
  if(manual)CT.manual=manual;
@@ -33843,7 +33979,7 @@ function podiumMaybe(CT,force){
   if(b<1)b=Number(a.bib||a.startNo||a.startNumber||0);if(b<1)b=full.findIndex(function(x){return kk(x)===k})+1;return{place:i+1,row:a,bib:b>0?b:i+1}});
  CT.podiumShown=true;podiumShow(CT,ath,function(){try{gcMaybe(CT)}catch(e){console.warn('gc',e)}},{fis:CT.res.majorKind==='worlds'||CT.res.majorKind==='flying'});return true}
 
-window.PSS_JV={gcMaybe:gcMaybe,gcShow:gcShow,flagUrl:fUri,c3:c3,podium:podiumShow,podiumMaybe:podiumMaybe,racePlan:racePlan,resultSources:resultSources,startManual:function(res,plan,summer,manual){busy=true;startRun(res,plan,summer,manual)},unmount:unmount,playJump:playJump,windHtml:windHtml,resumeLaunch:resumeLaunch,replaySaved:replaySaved,loadThree:load3,buildGeo:buildGeo,buildJump:buildJump,place:place,judges:judges,hostCode:hostCode,launch:launch,flagTag:fTag,tourBuild:function(name,K,HS,ty,summer,wx,cv){var G=buildGeo(K,HS,ty);return mk3({G:G,res:{course:name},summer:!!summer,wx:wx},cv)}};
+window.PSS_JV={gcMaybe:gcMaybe,gcShow:gcShow,flagUrl:fUri,c3:c3,podium:podiumShow,podiumMaybe:podiumMaybe,racePlan:racePlan,resultSources:resultSources,startManual:function(res,plan,summer,manual){busy=true;startRun(res,plan,summer,manual)},unmount:unmount,playJump:playJump,windHtml:windHtml,resumeLaunch:resumeLaunch,replaySaved:replaySaved,loadThree:load3,buildGeo:buildGeo,buildJump:buildJump,place:place,judges:judges,hostCode:hostCode,launch:launch,flagTag:fTag,tourBuild:function(name,K,HS,ty,summer,wx,cv){var G=buildGeo(K,HS,ty,name);return mk3({G:G,res:{course:name},summer:!!summer,wx:wx},cv)}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 
