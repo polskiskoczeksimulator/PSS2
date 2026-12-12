@@ -2972,7 +2972,7 @@ window.PSS_FLAGS={uri:uri,url:url,scan:scan,has:function(i){return !!D[String(i|
 <script id="pss-wind">
 (function(){
 if(window.PSS_WIND)return;
-var K=12.5,NS=4,LEN=42,WIND_DIST_FRAC=1;
+var K=12.5,NS=4,LEN=42,WIND_DIST_FRAC=.55;/* v79: realniejszy wpływ wiatru na odległość (było 1,0 ≈ 7 m na 1 m/s; teraz ≈ 3,8 m na 1 m/s na dużej skoczni). Punkty za wiatr (K pkt/m/s) bez zmian. */
 function r1(x){var v=Math.round(x*10)/10;return v===0?0:v}
 function r2(x){var v=Math.round(x*100)/100;return v===0?0:v}
 function r3(x){return Math.round(x*1000)/1000}
