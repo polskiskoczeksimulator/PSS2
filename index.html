@@ -1688,6 +1688,7 @@ document.addEventListener('click',function(){document.querySelectorAll('.pss-inl
 .ge-item .ge-it{flex:1;min-width:0;font-size:.86rem;color:#294f65;line-height:1.35}
 .ge-item .ge-tag{display:inline-block;margin-right:6px;padding:2px 8px;border-radius:999px;color:#fff;font-size:.68rem;font-weight:950;background:var(--c);letter-spacing:.04em}
 .ge-empty{color:#607b90;font-size:.85rem;font-style:italic}
+.ge-btns{display:flex;gap:6px;align-items:center;flex:0 0 auto}.ge-x.ge-sh{background:#2a6fb0}.ge-x.ge-sh.off{background:#6b7f8f}.ge-x[disabled]{opacity:.6;cursor:default}.ge-shbar{display:flex;gap:8px;margin:0 0 8px}.ge-shbar input{flex:1;min-width:0;padding:8px 10px;border:1px solid #c3d6e2;border-radius:9px;font:inherit}.ge-bad{font-size:.7rem;font-weight:900;color:#a33;letter-spacing:.04em}
 .ge-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
 .ge-levels label{display:flex;align-items:center;gap:8px;border:2px solid #c5d9e4;border-radius:12px;padding:9px 12px;font-weight:800;font-size:.85rem;color:#294f65;cursor:pointer;background:#fff}
 .ge-levels label:has(input:checked){border-color:var(--c);background:#f4effb}
@@ -28924,8 +28925,16 @@ function flagDraw(g,W,H,code){var i,j,k,r,cx,cy;
   else if(code==='sk'){R(0,0,W,H/3+1,'#ffffff');R(0,H/3,W,H/3+1,'#0b4ea2');R(0,H*2/3,W,H/3+1,'#ee1c25');g.fillStyle='#ee1c25';g.beginPath();g.moveTo(W*.14,H*.2);g.lineTo(W*.4,H*.2);g.lineTo(W*.4,H*.58);g.quadraticCurveTo(W*.27,H*.84,W*.14,H*.58);g.closePath();g.fill();g.strokeStyle='#ffffff';g.lineWidth=H*.03;g.stroke();g.fillStyle='#ffffff';g.fillRect(W*.262,H*.27,W*.016,H*.36);g.fillRect(W*.2,H*.36,W*.14,H*.02);g.fillRect(W*.2,H*.45,W*.14,H*.02)}
  else if(code.indexOf('S:')===0){var cs=code.slice(2).split('/');cs.forEach(function(c2,q){R(0,H*q/cs.length,W,H/cs.length+1,'#'+('000000'+c2).slice(-6))})}
  else{R(0,0,W,H,'#888');R(0,0,W,H*.5,'#aaa')}}
-function flagTex(code){var t=FLAG_TX[code];if(t)return t;var cv=document.createElement('canvas');cv.width=256;cv.height=Math.max(96,Math.round(256/(FLAG_AS[code]||1.5)));flagDraw(cv.getContext('2d'),cv.width,cv.height,code);t=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return FLAG_TX[code]=t}
-function flagX(c,x,z,h,code,yb,dir){var T=THREE,g=yb==null?c.gy(x,z):yb,hc=1.5,wc=code==='ch'?hc:hc*(FLAG_AS[code]||1.5),ph=(x*.37+z*.71)%6.28,base=g-.05;
+var HKFC=null;/* v81: kod flagi kraju wpisanego w edytorze – nadpisuje flagi z projektów donorów podczas budowy skoczni własnej */
+function flagAsp(code){if(FLAG_AS[code])return FLAG_AS[code];/* obrazki flag w grze są zapisane w jednym formacie 4:3, więc proporcje bierzemy z tabeli FLAG_AS (domyślnie 3:2, Szwajcaria 1:1) */var a=FLAG_AS[code.slice(4)]||1.5;return FLAG_AS[code]=a}
+function flagTex(code){var t=FLAG_TX[code];if(t)return t;
+ if(String(code).indexOf('iso:')===0){var iso=code.slice(4),as=flagAsp(code),cv0=document.createElement('canvas');cv0.width=256;cv0.height=Math.max(96,Math.round(256/as));var g0=cv0.getContext('2d');g0.fillStyle='#888';g0.fillRect(0,0,cv0.width,cv0.height);
+  t=new THREE.CanvasTexture(cv0);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;FLAG_TX[code]=t;
+  var u0=window.PSS_FLAGS&&window.PSS_FLAGS.uri?window.PSS_FLAGS.uri(iso):'';
+  if(u0){var im0=new Image();im0.onload=function(){try{g0.drawImage(im0,0,0,cv0.width,cv0.height);t.needsUpdate=true}catch(e){}};im0.src=u0}else{try{flagDraw(g0,cv0.width,cv0.height,iso)}catch(e){}t.needsUpdate=true}
+  return t}
+ var cv=document.createElement('canvas');cv.width=256;cv.height=Math.max(96,Math.round(256/(FLAG_AS[code]||1.5)));flagDraw(cv.getContext('2d'),cv.width,cv.height,code);t=new THREE.CanvasTexture(cv);if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;return FLAG_TX[code]=t}
+function flagX(c,x,z,h,code,yb,dir){if(HKFC)code=HKFC;if(String(code).indexOf('iso:')===0)flagAsp(code);var T=THREE,g=yb==null?c.gy(x,z):yb,hc=1.5,wc=code==='ch'?hc:hc*(FLAG_AS[code]||1.5),ph=(x*.37+z*.71)%6.28,base=g-.05;
  if(yb!=null){var sup=c.reg.some(function(e){var p=e.o&&e.o.position;return p&&!e.par&&e.kind!=='beam'&&Math.abs(p.x-x)<e.w/2&&Math.abs(p.z-z)<e.d/2&&Math.abs(p.y+e.h/2-yb)<.35});if(!sup)base=c.gy(x,z)-.1}
  var sidePole=yb==null&&Math.abs(z)>c.hw,ph2=sidePole?c.T0.y+c.G.yEnd/U3:g+h-base,top=base+ph2,pc=(top+base)/2,pole=new T.Mesh(new T.CylinderGeometry(.055,.08,ph2,10),c.mats.grey);pole.position.set(x,pc,z);c.sc.add(pole);
  var ball=new T.Mesh(new T.SphereGeometry(.1,10,8),c.mats.grey);ball.position.set(x,top+.02,z);c.sc.add(ball);
@@ -28952,7 +28961,7 @@ function hill3id(name,HS){
  var best=null,delta=5;
  HILL3.forEach(function(h){if(h.re.test(name)||h.re.test(key))h.hs.forEach(function(v){var d=Math.abs(v-HS);if(d<delta){delta=d;best=h.id}})});
  return best}
-function defaultFlag(c,name,HS){if(c.sideFlag)return;var id=hill3id(name,HS),code=HILL_CTRY[id]||REV[hostCode(name)];if(code)flagX(c,c.T0.x-10,-c.hw-10,10,code,null,'x')}
+function defaultFlag(c,name,HS){if(c.sideFlag)return;var id=hill3id(name,HS),code=HILL_CTRY[id]||REV[hostCode(name)];try{var hk0=HK.lookup(name,HS);if(hk0&&hk0.__flag)code=hk0.__flag}catch(e){}if(code)flagX(c,c.T0.x-10,-c.hw-10,10,code,null,'x')}
 
 function stairsDeck(c,side,col){var T0=c.T0,P1=c.P1,z=side*3.2,m=c.M(col),g=c.mats.grey,xs=[],x,rp=[];
  for(x=T0.x+.25;x<P1.x-.2;x+=.5)xs.push(x);
@@ -31753,12 +31762,21 @@ function mk3(CT,cv){
  oval(head,mSkin,.046,-.084,0,.078,.066,.077);
  oval(head,mSkin,.114,-.042,0,.038,.038,.026);
  oval(head,M(0x995b4b),.113,-.086,0,.012,.006,.032);
- // The rear rim follows the nape while the brow leaves the cheeks and chin exposed.
+ // v83: kształt jak w kaskach narciarskich/skokowych (uvex): jajowata kopuła, pełniejszy tył, rozszerzenie na karku, boki schodzące na uszy i policzki.
+ function shellXYZ(az,polar){
+  var front=Math.cos(az),sn=Math.sin(az),rad=Math.sin(polar),y0=.176*Math.cos(polar),
+      back=Math.max(0,-front),low=Math.max(0,Math.min(1,(-y0-.035)/.12)),
+      rx=front>=0?.146:.152,
+      x=-.009+rx*rad*front-.034*low*back*back,
+      z=.124*rad*sn*(1+.055*back)*(1+.07*low*(1-.4*back));
+  return [x,.003+y0,z]}
+ function shellLimit(az){var f=Math.cos(az);return 2.02-.67*f+.24*Math.exp(-Math.pow((Math.abs(f)-.05)/.42,2))}
+ 
  var shellPoints=[],shellUV=[],shellFaces=[],sectors=36,stride=sectors+1;
  for(var ring=0;ring<=12;ring++)for(var seg=0;seg<=sectors;seg++){
-  var az=seg*2*Math.PI/sectors,front=Math.cos(az),limit=2.02-.67*front,
-      polar=.003+(limit-.003)*ring/12,rad=Math.sin(polar);
-  shellPoints.push(-.009+.142*rad*front,.003+.176*Math.cos(polar),.124*rad*Math.sin(az));
+  var az=seg*2*Math.PI/sectors,limit=shellLimit(az),
+      polar=.003+(limit-.003)*ring/12,qv=shellXYZ(az,polar);
+  shellPoints.push(qv[0],qv[1],qv[2]);
   shellUV.push(seg/sectors,1-polar/Math.PI);
   if(ring&&seg<sectors){var i=(ring-1)*stride+seg,j=i+1;shellFaces.push(i,j,i+stride,j,j+stride,i+stride)}
  }
@@ -31793,6 +31811,14 @@ function mk3(CT,cv){
  });
  oval(head,rim,.127,.009,0,.019,.018,.027);
  var gog=new T.Object3D();gog.position.set(.145,.014,0);head.add(gog);
+  /* v82: gumka od gogli – pasek opasujący kask z tyłu (od zausznika gogli dookoła głowy), bez napisów */
+  (function(){var pts=[],idx=[],nA=48,a0=52*Math.PI/180,a1=(360-52)*Math.PI/180,wd=.018,k,r;
+   for(k=0;k<=nA;k++){var az=a0+(a1-a0)*k/nA,cz=Math.cos(az),sz=Math.sin(az),back=Math.max(0,-cz),yc=.022-.026*back;
+    for(r=0;r<2;r++){var y=yc+(r?wd:-wd),cp=Math.max(-1,Math.min(1,(y-.003)/.176)),q2=shellXYZ(az,Math.acos(cp));pts.push(-.009+(q2[0]+.009)*1.022,y,q2[2]*1.022)}
+    if(k){var i0=(k-1)*2;idx.push(i0,i0+2,i0+1,i0+1,i0+2,i0+3)}}
+   var sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(pts,3));sg.setIndex(idx);sg.computeVertexNormals();
+   head.add(new T.Mesh(sg,new T.MeshPhongMaterial({color:0x1d2025,specular:0x444444,shininess:30,side:T.DoubleSide})))})();
+  
  function boot(){var g=new T.Group();sg2.add(g);oval(g,mBlk,.040,-.008,0,.145,.052,.057);oval(g,mBlk,-.027,.038,0,.067,.079,.055);return g}
  var bt1=boot(),bt2=boot();
  var shaftM=[0,1].map(function(){var m=new T.Mesh(new T.CylinderGeometry(.068,.06,1,14,1,true),mBlk);sg2.add(m);return m}),
@@ -32738,23 +32764,24 @@ function hkNearest(part,type,HS,pref){var o=hkOptions(part,type,HS).filter(funct
  if(pref)for(var i=0;i<o.length;i++)if(o[i].id===pref)return pref;o.sort(function(a,b){return a.d-b.d});return o[0].id}
 function hkDefaults(type,HS){var id=hkNearest('tower',type,HS),cfg={};HK_PARTS.forEach(function(p){cfg[p[0]]=hkNearest(p[0],type,HS,id)});return cfg}
 function hkSan(cfg,type,HS){var o={};HK_PARTS.forEach(function(p){var v=cfg&&cfg[p[0]],opts=hkOptions(p[0],type,HS);o[p[0]]=opts.some(function(x){return x.id===v})?v:hkNearest(p[0],type,HS)});return o}
-function hkCompose(cfg,city,type){cfg=Object.assign({},cfg,{__type:type});var D={};HK_PARTS.forEach(function(p){D[p[0]]=cfg[p[0]]==='-'?null:HILLX[cfg[p[0]]]});
+function hkCompose(cfg,city,type,iso){var fc=iso?'iso:'+String(iso).toLowerCase():null;cfg=Object.assign({},cfg,{__type:type});var D={};HK_PARTS.forEach(function(p){D[p[0]]=cfg[p[0]]==='-'?null:HILLX[cfg[p[0]]]});
  var din=D.inrun||{},dex=D.extras||D.stands||D.bld||D.tower||din,cl=0;[D.stands,D.bld,D.extras].forEach(function(d){if(d&&d.clear>cl)cl=d.clear});
  var runs=[],byId={};[['stands','stands'],['bld','bld'],['extras','extras']].forEach(function(q){var id=cfg[q[0]];if(id==='-')return;if(!byId[id]){byId[id]={id:id,allow:{}};runs.push(byId[id])}byId[id].allow[q[1]]=1});
  var ttl=String(city||'').toUpperCase();
  var hwd=(D.stands||D.bld||D.extras||D.tower||{}).hw;
- var H={__custom:1,hw:function(K){var v=typeof hwd==='function'?hwd(K):(hwd||Math.min(16,8+K*.04));var lim=cfg.__type==='fly'?[13,22]:cfg.__type==='normal'?[9,15]:[11,17];return Math.max(lim[0],Math.min(lim[1],v))},sky:'day',led:din.led,deck:din.deck,deckS:din.deckS,pw:din.pw,pc:din.pc,fence:dex.fence,terrain:dex.terrain,trees:Math.max(.6,Math.min(1.6,(dex.trees==null?1.2:dex.trees))),clear:Math.max(8,Math.min(30,cl||12)),title:ttl&&ttl.length<=11?ttl:undefined,
-  truss:din.truss?function(c){var n=c.reg.length;din.truss(c);(c.__hkR=c.__hkR||[]).push({a:n,b:c.reg.length,id:cfg.inrun})}:null,
-  tower:function(c){var d=D.tower,n=c.reg.length;if(d)d.tower(c);(c.__hkR=c.__hkR||[]).push({a:n,b:c.reg.length,id:cfg.tower})},
-  extras:function(c){runs.forEach(function(r){hkRunExtras(c,r.id,r.allow)})}};
+ var H={__custom:1,__flag:fc,hw:function(K){var v=typeof hwd==='function'?hwd(K):(hwd||Math.min(16,8+K*.04));var lim=cfg.__type==='fly'?[13,22]:cfg.__type==='normal'?[9,15]:[11,17];return Math.max(lim[0],Math.min(lim[1],v))},sky:'day',led:din.led,deck:din.deck,deckS:din.deckS,pw:din.pw,pc:din.pc,fence:dex.fence,terrain:dex.terrain,trees:Math.max(.6,Math.min(1.6,(dex.trees==null?1.2:dex.trees))),clear:Math.max(8,Math.min(30,cl||12)),title:ttl&&ttl.length<=11?ttl:undefined,
+  truss:din.truss?function(c){var n=c.reg.length;HKFC=fc;try{din.truss(c)}finally{HKFC=null};(c.__hkR=c.__hkR||[]).push({a:n,b:c.reg.length,id:cfg.inrun})}:null,
+  tower:function(c){var d=D.tower,n=c.reg.length;HKFC=fc;try{if(d)d.tower(c)}finally{HKFC=null};(c.__hkR=c.__hkR||[]).push({a:n,b:c.reg.length,id:cfg.tower})},
+  extras:function(c){HKFC=fc;try{runs.forEach(function(r){hkRunExtras(c,r.id,r.allow)})}finally{HKFC=null}}};
  if(!din.truss)delete H.truss;return H}
+function hkIso(country){try{var i=country&&window.PSSCountryInfo&&window.PSSCountryInfo(country);return i&&i.iso?String(i.iso).toLowerCase():null}catch(e){return null}}
 HK.lookup=function(name,HS){var b=hkBase(name),p=HK.prev,e,i,l;
- if(p&&p.base===b&&Math.abs(p.hs-HS)<.6)return p.H||(p.H=hkCompose(p.cfg,p.city,p.type));
- l=HK.list[b];if(l)for(i=0;i<l.length;i++){e=l[i];if(Math.abs(e.hs-HS)<.6)return e.H||(e.H=hkCompose(e.cfg,e.city,e.type))}return null};
+ if(p&&p.base===b&&Math.abs(p.hs-HS)<.6)return p.H||(p.H=hkCompose(p.cfg,p.city,p.type,p.iso));
+ l=HK.list[b];if(l)for(i=0;i<l.length;i++){e=l[i];if(Math.abs(e.hs-HS)<.6)return e.H||(e.H=hkCompose(e.cfg,e.city,e.type,e.iso))}return null};
 window.PSS_HK={parts:HK_PARTS,options:hkOptions,defaults:hkDefaults,sanitize:hkSan,nearest:hkNearest,lookup:HK.lookup,
- register:function(v){if(!v||!v.look)return;var b=hkBase(v.city),l=HK.list[b]||(HK.list[b]=[]);l=HK.list[b]=l.filter(function(x){return x.id!==v.id});l.push({id:v.id,city:v.city,hs:+v.hs,type:v.type,cfg:hkSan(v.look,v.type,+v.hs)})},
+ register:function(v){if(!v||!v.look)return;var b=hkBase(v.city),l=HK.list[b]||(HK.list[b]=[]);l=HK.list[b]=l.filter(function(x){return x.id!==v.id});l.push({id:v.id,city:v.city,hs:+v.hs,type:v.type,iso:hkIso(v.country),cfg:hkSan(v.look,v.type,+v.hs)})},
  unregister:function(id){Object.keys(HK.list).forEach(function(b){HK.list[b]=HK.list[b].filter(function(x){return x.id!==id});if(!HK.list[b].length)delete HK.list[b]})},
- setPreview:function(city,HS,cfg,type){HK.prev={base:hkBase(city),city:city,hs:+HS,cfg:cfg,type:type||(HS>=180?'fly':HS>=120?'large':'normal')}},clearPreview:function(){HK.prev=null},
+ setPreview:function(city,HS,cfg,type,country){HK.prev={base:hkBase(city),city:city,hs:+HS,iso:hkIso(country),cfg:cfg,type:type||(HS>=180?'fly':HS>=120?'large':'normal')}},clearPreview:function(){HK.prev=null},
  ids:hkIds,names:HK_NAMES,_hs:hkHS,_compose:hkCompose,_list:HK.list};
 
 window.PSS3D={preview:function(name,K,HS,ty,o){o=o||{};return new Promise(function(res){load3(function(ok){var cv=document.createElement('canvas');cv.width=o.w||960;cv.height=o.h||540;cv.style.cssText='position:fixed;left:0;top:0;z-index:2147483647;width:'+cv.width+'px;height:'+cv.height+'px';document.body.appendChild(cv);var G=buildGeo(K,HS,ty||'large'),R=mk3({G:G,res:{course:name},summer:!!o.summer,forceWX:o.wx||{tod:'day',w:'sunny'},row:o.pname?{name:o.pname}:undefined},cv);R.cam.aspect=cv.width/cv.height;R.cam.fov=o.fov||50;R.cam.position.set(o.pos[0],o.pos[1],o.pos[2]);R.cam.lookAt(o.look[0],o.look[1],o.look[2]);R.cam.updateProjectionMatrix();R.rn.setSize(cv.width,cv.height,false);R.rn.render(R.sc,R.cam);window.__pv=R;res({T0:[R.T0.x,R.T0.y],hw:R.hw,xEnd:G.xEnd/U3,K:K,HS:HS})})})},
@@ -50609,7 +50636,7 @@ function hkRefresh(){var s=hkSync(),sel=$('geHkSel');if(!sel)return;
     if(!s||!veDraft.look){nm.textContent='Wybierz typ skoczni';nt.textContent='';cn.textContent='';row.classList.add('off');return}
     row.classList.remove('off');var o=PSS_HK.options(part,s.type,s.HS),id=veDraft.look[part],i=Math.max(0,o.findIndex(function(x){return x.id===id})),x=o[i]||{label:'—',note:''};
     nm.textContent=x.label;nt.textContent=x.note+(x.hs?' · wzorzec HS '+x.hs:'');cn.textContent=(i+1)+' / '+o.length});
-  var key=s?JSON.stringify([s.type,s.K,s.HS,veDraft.look,veDraft.city]):'';
+  var key=s?JSON.stringify([s.type,s.K,s.HS,veDraft.look,veDraft.city,veDraft.country]):'';
   if(key!==HKUI.key){HKUI.key=key;hkSchedule()}}
 function hkStep(part,dir){var s=hkSync();if(!s)return;var o=PSS_HK.options(part,s.type,s.HS);if(!o.length)return;
   var i=o.findIndex(function(x){return x.id===veDraft.look[part]});if(i<0)i=0;i=(i+dir+o.length)%o.length;veDraft.look[part]=o[i].id;veDraft.touched[part]=true;hkRefresh()}
@@ -50624,7 +50651,7 @@ function hkBuild(){var st=$('geHkStage'),ld=$('geHkLoad'),s=hkSync(),jv=window.P
   var my=++HKUI.tok;ld.style.display='flex';ld.textContent='Budowanie podglądu…';
   jv.loadThree(function(ok){if(my!==HKUI.tok)return;if(!ok||!window.THREE){ld.textContent='Nie udało się wczytać silnika 3D.';return}
     var first=!HKUI.R;hkDispose();var cv=document.createElement('canvas');st.appendChild(cv);
-    try{var name=(veDraft.city||'').trim()||'Podgląd';PSS_HK.setPreview(name,s.HS,veDraft.look,s.type);
+    try{var name=(veDraft.city||'').trim()||'Podgląd';PSS_HK.setPreview(name,s.HS,veDraft.look,s.type,veDraft.country);
       var r=jv.tourBuild(name,s.K,s.HS,s.type,false,{tod:'day',w:'sunny'},cv);r.hideJumper();if(r.setWind)r.setWind(3);r.__cv=cv;HKUI.R=r;PSS_HK.clearPreview();
       if(first||HKUI.fresh){hkView('all',true);HKUI.fresh=false}ld.style.display='none';hkLoop()}
     catch(err){try{PSS_HK.clearPreview()}catch(e){}if(window.console)console.warn('Podgląd skoczni',err);try{cv.remove()}catch(e){}HKUI.R=null;ld.style.display='flex';ld.textContent='Nie udało się zbudować podglądu.'}})}
@@ -50663,14 +50690,17 @@ function renderVe(){
   var sec=$('geSec-venues');
   if(!sec.dataset.built){
     sec.dataset.built=1;
-    sec.innerHTML='<h3>SKOCZNIE</h3><p class="ge-sub">Dodaj skocznie do kalendarzy wybranych rang. Skocznia trafi do puli, z której gra losuje kalendarz sezonu.</p><div class="ge-form" id="geVeForm"></div><div class="ge-list" id="geVeList"></div>';
+    sec.innerHTML='<h3>SKOCZNIE</h3><p class="ge-sub">Dodaj skocznie do kalendarzy wybranych rang. Skocznia trafi do puli, z której gra losuje kalendarz sezonu.</p><div class="ge-form" id="geVeForm"></div><div class="ge-list" id="geVeList"></div><div class="ge-list" id="geVeShare"></div>';
     sec.addEventListener('click',veClick);sec.addEventListener('input',veInput);sec.addEventListener('change',veInput);
   }
-  keepScroll(function(){$('geVeForm').innerHTML=veFormHtml();veMountPickers();hkMount()});veHint(veCheck(veDraft));renderVeList();
+  keepScroll(function(){$('geVeForm').innerHTML=veFormHtml();veMountPickers();hkMount()});veHint(veCheck(veDraft));renderVeList();shInit();
 }
 function renderVeList(){
-  var l=data.venues,names={};LEVELS.forEach(function(x){names[x[0]]=x[1]});
-  $('geVeList').innerHTML='<h4>TWOJE SKOCZNIE ('+l.length+')</h4>'+(l.length?l.map(function(v){return '<div class="ge-item"><div class="ge-it"><span class="ge-tag">SKOCZNIA</span><strong>'+esc(v.city)+'</strong> ('+vFlag(v.country)+' '+esc(v.country)+') — '+TYPE_LABEL[v.type]+', K'+v.k+' HS'+v.hs+(v.look?' · <em>własny wygląd 3D</em>':'')+'<br><small>'+v.levels.map(function(x){return esc(names[x])}).join(' · ')+'</small></div><button type="button" class="ge-x" data-a="delItem" data-id="'+v.id+'">USUŃ</button></div>'}).join(''):'<div class="ge-empty">Nie dodano jeszcze żadnych skoczni.</div>');
+  var l=data.venues,names={},S=shSess();LEVELS.forEach(function(x){names[x[0]]=x[1]});
+  $('geVeList').innerHTML='<h4>TWOJE SKOCZNIE ('+l.length+')</h4>'+(l.length?l.map(function(v){
+    var btn='';
+    if(S&&!v.importedFrom)btn=v.sharedDoc?'<button type="button" class="ge-x ge-sh off" data-a="unshareVenue" data-id="'+v.id+'">WYCOFAJ</button>':'<button type="button" class="ge-x ge-sh" data-a="shareVenue" data-id="'+v.id+'">UDOSTĘPNIJ</button>';
+    return '<div class="ge-item"><div class="ge-it"><span class="ge-tag">SKOCZNIA</span><strong>'+esc(v.city)+'</strong> ('+vFlag(v.country)+' '+esc(v.country)+') — '+TYPE_LABEL[v.type]+', K'+v.k+' HS'+v.hs+(v.look?' · <em>własny wygląd 3D</em>':'')+(v.sharedDoc?' · <em>udostępniona graczom</em>':'')+(v.importedFrom?' · <em>od gracza '+esc(v.importedFrom.author||'?')+'</em>':'')+'<br><small>'+v.levels.map(function(x){return esc(names[x])}).join(' · ')+'</small></div><div class="ge-btns">'+btn+'<button type="button" class="ge-x" data-a="delItem" data-id="'+v.id+'">USUŃ</button></div></div>'}).join(''):'<div class="ge-empty">Nie dodano jeszcze żadnych skoczni.</div>');
 }
 function updVeStatus(){
   var c=veCheck(veDraft),sec=$('geSec-venues');setChecks(sec,veItems(c));
@@ -50685,7 +50715,7 @@ function veSyncFly(){
   });
 }
 function veInput(e){
-  var t=e.target,f=t.dataset&&t.dataset.f;if(!f)return;
+  var t=e.target,f=t.dataset&&t.dataset.f;if(t.dataset&&t.dataset.sh==='q'){SH.q=t.value;renderShareList();return}if(!f)return;
   var d=veDraft;
   if(f==='city')d.city=t.value;
   else if(f==='country'){
@@ -50701,7 +50731,8 @@ function veInput(e){
 function veClick(e){
   if(hkClick(e))return;
   var b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;
-  if(b.dataset.a==='delItem'){var id=+b.dataset.id,v=data.venues.filter(function(x){return x.id===id})[0];data.venues=data.venues.filter(function(x){return x.id!==id});save(data);if(v)removeVenue(v);renderVeList();updVeStatus();}
+  if(shClick(b))return;
+  if(b.dataset.a==='delItem'){var id=+b.dataset.id,v=data.venues.filter(function(x){return x.id===id})[0];data.venues=data.venues.filter(function(x){return x.id!==id});save(data);if(v){removeVenue(v);shDropRemote(v)}renderVeList();updVeStatus();}
   else if(b.dataset.a==='create'){
     var d=veDraft,c=veCheck(d);if(!veAll(c))return;
     var city=canonCity(d.city),C=window.CALENDAR_COUNTRIES||{};
@@ -50709,6 +50740,116 @@ function veClick(e){
     data.venues.push(v);save(data);applyVenue(v);
     veDraft={city:'',country:'',type:'',levels:{},k:'',hs:'',look:null,touched:{}};renderVe();var m=$('geVeMsg');m.className='ge-msg ok';m.textContent='Skocznia została dodana do gry.';
   }
+}
+
+
+/* ================= UDOSTĘPNIANIE SKOCZNI MIĘDZY ZALOGOWANYMI GRACZAMI (Firestore: kolekcja sharedHills) =================
+   Gracz może wysłać własną skocznię z edytora na serwer; inni zalogowani gracze widzą ją na liście i importują do swojego edytora
+   (kopia trafia do ich lokalnych danych i do puli gry). Dane z serwera są walidowane po stronie gry, tak jak przy tworzeniu skoczni. */
+var SH={rows:null,busy:false,q:'',err:'',msg:'',ok:true};
+function shCloud(){var C=window.__pssCloud;return C&&C.configured?C:null}
+function shSess(){var C=shCloud(),S=C&&C.session&&C.session();return S&&S.uid&&S.username?S:null}
+function shField(f,k){var x=f&&f[k];return x?(x.stringValue!=null?x.stringValue:x.integerValue!=null?Number(x.integerValue):x.doubleValue!=null?Number(x.doubleValue):''):''}
+function shSay(t,ok){SH.msg=t;SH.ok=ok!==false;var m=$('geShMsg');if(m){m.textContent=t;m.className='ge-msg'+(SH.ok?' ok':'')}}
+function shErrTxt(e){
+  if(e&&(e.status===403||e.fs==='PERMISSION_DENIED'))return 'Serwer odrzucił zapytanie – właściciel gry musi dodać w Firestore reguły dla kolekcji „sharedHills” (są w pliku z regułami).';
+  if(e&&e.code==='NOLOGIN')return 'Zaloguj się, aby korzystać z udostępniania skoczni.';
+  return 'Nie udało się połączyć z serwerem. Spróbuj ponownie za chwilę.';
+}
+function shRulesLinkHtml(){var el=document.getElementById('pss-finished-careers-rules');return el?' <a download="firestore.rules" href="data:text/plain;charset=utf-8,'+encodeURIComponent(el.textContent)+'">Pobierz reguły</a>':''}
+function shShare(id){
+  var C=shCloud(),S=shSess();if(!S){shSay('Zaloguj się, aby udostępniać skocznie.',false);return}
+  var v=data.venues.filter(function(x){return x.id===id})[0];if(!v||v.importedFrom)return;
+  var docId=S.uid+'_'+v.id,look='';try{look=v.look?JSON.stringify(v.look):''}catch(e){}
+  if(look.length>4000)look='';
+  var f={uid:C.str(S.uid),author:C.str(S.username),city:C.str(v.city),country:C.str(v.country),type:C.str(v.type),k:C.int(v.k),hs:C.int(v.hs),levels:C.str(v.levels.join(',')),look:C.str(look),updatedAt:C.int(Date.now())};
+  shSay('Wysyłanie…');
+  C.getToken().then(function(tok){return C.api(C.FS+'/sharedHills/'+docId,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:f})})})
+  .then(function(){v.sharedDoc=docId;save(data);renderVeList();SH.rows=null;shSay('Skocznia „'+v.city+'” jest teraz dostępna dla innych zalogowanych graczy.');shLoad()})
+  .catch(function(e){shSay(shErrTxt(e),false)});
+}
+function shUnshare(id){
+  var C=shCloud(),S=shSess();if(!S)return;var v=data.venues.filter(function(x){return x.id===id})[0];if(!v||!v.sharedDoc)return;
+  C.getToken().then(function(tok){return C.api(C.FS+'/sharedHills/'+v.sharedDoc,{method:'DELETE',headers:{Authorization:'Bearer '+tok}})})
+  .then(function(){delete v.sharedDoc;save(data);renderVeList();SH.rows=null;shSay('Skocznia „'+v.city+'” nie jest już udostępniana (gracze, którzy zdążyli ją zaimportować, zachowują kopię).');shLoad()})
+  .catch(function(e){shSay(shErrTxt(e),false)});
+}
+function shDropRemote(v){
+  try{var C=shCloud();if(!v||!v.sharedDoc||!shSess())return;C.getToken().then(function(tok){return C.api(C.FS+'/sharedHills/'+v.sharedDoc,{method:'DELETE',headers:{Authorization:'Bearer '+tok}})}).then(function(){SH.rows=null;shLoad()},function(){})}catch(e){}
+}
+function shLoad(){
+  var C=shCloud();if(!C||!shSess()){SH.rows=null;renderShare();return}
+  SH.busy=true;SH.err='';renderShare();
+  C.getToken().then(function(tok){return C.post(C.FS+':runQuery',{structuredQuery:{from:[{collectionId:'sharedHills'}],orderBy:[{field:{fieldPath:'updatedAt'},direction:'DESCENDING'}],limit:200}},tok)})
+  .then(function(res){
+    SH.rows=(res||[]).filter(function(x){return x.document}).map(function(x){var f=x.document.fields||{};
+      return {id:x.document.name.split('/').pop(),uid:String(shField(f,'uid')),author:String(shField(f,'author')),city:String(shField(f,'city')),country:String(shField(f,'country')),type:String(shField(f,'type')),k:shField(f,'k'),hs:shField(f,'hs'),levels:String(shField(f,'levels')),look:String(shField(f,'look'))}});
+  }).catch(function(e){SH.err=shErrTxt(e);SH.rows=null}).then(function(){SH.busy=false;renderShare()});
+}
+/* walidacja skoczni z serwera – te same zasady, co w formularzu tworzenia */
+function shCheck(r){
+  var city=String(r.city||'').replace(/[\u0000-\u001f<>"&]/g,'').replace(/\s+/g,' ').trim();
+  if(!city||city.length>40)return {err:'Nieprawidłowa nazwa skoczni.'};
+  if(['normal','large','fly'].indexOf(r.type)<0)return {err:'Nieznany typ skoczni.'};
+  var k=Number(r.k),hs=Number(r.hs);if(!isInt(k)||!isInt(hs))return {err:'Nieprawidłowe punkty K/HS.'};
+  var b=bounds(r.type);if(!b||k<b.k[0]||k>b.k[1]||hs<b.hs[0]||hs>b.hs[1]||hs<k)return {err:'Parametry K/HS są poza zakresem dozwolonym w grze.'};
+  var country=canonCountry(r.country);if(!country||countryList().indexOf(country)<0)return {err:'Nieznany kraj skoczni.'};
+  var lv=[];String(r.levels||'').split(',').forEach(function(l){l=l.trim();if(LEVELS.some(function(x){return x[0]===l})&&lv.indexOf(l)<0)lv.push(l)});
+  if(r.type==='fly')lv=lv.filter(function(l){return l==='WC'});
+  if(!isPL(country))lv=lv.filter(function(l){return l!=='ORLEN'&&l!=='LOCAL'});
+  if(!lv.length)return {err:'Skocznia nie ma żadnych dozwolonych zawodów.'};
+  city=canonCity(city);var ex=(window.CALENDAR_COUNTRIES||{})[city];
+  if(ex&&ex!==country)return {err:city+' jest już w grze w kraju: '+ex+'.'};
+  var look=null;
+  if(r.look&&r.look.length<=4000&&window.PSS_HK){try{var cfg=JSON.parse(r.look);if(cfg&&typeof cfg==='object'&&!Array.isArray(cfg))look=PSS_HK.sanitize(cfg,r.type,hs)}catch(e){look=null}}
+  return {v:{city:city,country:country,type:r.type,levels:lv,k:k,hs:hs,look:look}};
+}
+function shHave(r,v){return data.venues.some(function(x){return (x.importedFrom&&x.importedFrom.doc===r.id)||(v&&x.city===v.city&&x.hs===v.hs&&x.type===v.type)})}
+function shImport(id){
+  var r=(SH.rows||[]).filter(function(x){return x.id===id})[0];if(!r)return;
+  if(!shSess()){shSay('Zaloguj się, aby importować skocznie.',false);return}
+  var c=shCheck(r);if(c.err){shSay('Nie można zaimportować: '+c.err,false);return}
+  if(shHave(r,c.v)){shSay('Masz już tę skocznię w edytorze.',false);return}
+  var C2=window.CALENDAR_COUNTRIES||{};
+  var v={id:nextId(data),city:c.v.city,country:c.v.country,type:c.v.type,levels:c.v.levels,k:c.v.k,hs:c.v.hs,addedCountry:!C2[c.v.city],look:c.v.look,importedFrom:{doc:r.id,uid:r.uid,author:r.author}};
+  data.venues.push(v);save(data);applyVenue(v);renderVeList();renderShareList();
+  shSay('Zaimportowano skocznię „'+v.city+'” od gracza '+r.author+'. Jest już w puli kalendarzy gry.');
+}
+function shClick(b){
+  var a=b.dataset.a;
+  if(a==='shareVenue'){shShare(+b.dataset.id);return true}
+  if(a==='unshareVenue'){shUnshare(+b.dataset.id);return true}
+  if(a==='shRefresh'){shLoad();return true}
+  if(a==='shImport'){shImport(b.dataset.id);return true}
+  return false;
+}
+function shInit(){if(shSess()&&SH.rows==null&&!SH.busy&&!SH.err)shLoad();else renderShare()}
+function renderShare(){
+  var box=$('geVeShare');if(!box)return;var S=shSess(),h='<h4>SKOCZNIE INNYCH GRACZY</h4>';
+  if(!shCloud()){box.innerHTML=h+'<div class="ge-empty">Konta graczy nie są skonfigurowane w tej wersji gry.</div>';return}
+  if(!S){box.innerHTML=h+'<div class="ge-empty">Zaloguj się na konto, aby udostępniać własne skocznie i importować skocznie stworzone w edytorze przez innych graczy.</div>';return}
+  h+='<p class="ge-sub">Skocznie wysłane przez innych zalogowanych graczy. Import dodaje kopię do Twojego edytora i do puli kalendarzy gry. Własne skocznie udostępnisz przyciskiem „UDOSTĘPNIJ” na liście powyżej.</p>';
+  h+='<div class="ge-shbar"><input type="text" data-sh="q" maxlength="40" placeholder="Szukaj: miejscowość, kraj, autor" value="'+esc(SH.q)+'"><button type="button" class="ge-x ge-sh" data-a="shRefresh"'+(SH.busy?' disabled':'')+'>'+(SH.busy?'WCZYTYWANIE…':'ODŚWIEŻ')+'</button></div>';
+  h+='<div class="ge-msg'+(SH.ok?' ok':'')+'" id="geShMsg">'+esc(SH.msg||'')+'</div><div id="geShList"></div>';
+  box.innerHTML=h;renderShareList();
+}
+function renderShareList(){
+  var el=$('geShList');if(!el)return;
+  if(SH.err){el.innerHTML='<div class="ge-empty">'+esc(SH.err)+(/sharedHills/.test(SH.err)?'':'')+'</div>'+(/sharedHills/.test(SH.err)?'<div class="ge-empty">'+shRulesLinkHtml()+'</div>':'');return}
+  if(SH.busy&&!SH.rows){el.innerHTML='<div class="ge-empty">Wczytywanie listy…</div>';return}
+  if(!SH.rows){el.innerHTML='';return}
+  var S=shSess(),q=String(SH.q||'').toLowerCase().trim(),names={};LEVELS.forEach(function(x){names[x[0]]=x[1]});
+  var rows=SH.rows.filter(function(r){return !q||(r.city+' '+r.country+' '+r.author).toLowerCase().indexOf(q)>=0});
+  if(!rows.length){el.innerHTML='<div class="ge-empty">'+(SH.rows.length?'Brak skoczni pasujących do wyszukiwania.':'Nikt jeszcze nie udostępnił skoczni.')+'</div>';return}
+  el.innerHTML=rows.map(function(r){
+    var c=shCheck(r),mine=S&&r.uid===S.uid,have=!c.err&&shHave(r,c.v)||(!c.err?false:false),btn;
+    if(mine)btn='<span class="ge-tag" style="--c:#2a7">TWOJA</span>';
+    else if(c.err)btn='<span class="ge-bad" title="'+esc(c.err)+'">NIEDOSTĘPNA</span>';
+    else if(have)btn='<span class="ge-tag" style="--c:#789">MASZ JĄ</span>';
+    else btn='<button type="button" class="ge-x ge-sh" data-a="shImport" data-id="'+esc(r.id)+'">IMPORTUJ</button>';
+    var v=c.v||{},lv=(v.levels||[]).map(function(x){return esc(names[x])}).join(' · ');
+    return '<div class="ge-item"><div class="ge-it"><span class="ge-tag">GRACZ</span><strong>'+esc(r.city)+'</strong> ('+vFlag(r.country)+' '+esc(r.country)+') — '+esc(TYPE_LABEL[r.type]||'?')+', K'+esc(r.k)+' HS'+esc(r.hs)+(r.look?' · <em>własny wygląd 3D</em>':'')+'<br><small>autor: <b>'+esc(r.author||'?')+'</b>'+(lv?' · '+lv:'')+(c.err?' · '+esc(c.err):'')+'</small></div><div class="ge-btns">'+btn+'</div></div>';
+  }).join('');
 }
 
 window.PSSGameEditor={open:openEditor,close:closeEditor,data:function(){return data}};
@@ -56847,6 +56988,31 @@ service cloud.firestore {
       // nadpisać można tylko dłuższym skokiem niż obecny rekord
       allow update: if recOk() && request.resource.data.dist > resource.data.dist;
       allow delete: if false;
+    }
+
+    // SKOCZNIE UDOSTĘPNIANE PRZEZ GRACZY (edytor gry): czyta każdy zalogowany,
+    // tworzy/edytuje/usuwa tylko autor (id dokumentu: uid_numer).
+    match /sharedHills/{hid} {
+      function shOk() {
+        let d = request.resource.data;
+        return request.auth != null
+          && hid.matches(request.auth.uid + '_[0-9]+')
+          && d.keys().hasOnly(['uid','author','city','country','type','k','hs','levels','look','updatedAt'])
+          && d.keys().hasAll(['uid','author','city','country','type','k','hs','levels','updatedAt'])
+          && d.uid == request.auth.uid
+          && d.author == get(userDoc(request.auth.uid)).data.username
+          && d.city is string && d.city.size() > 0 && d.city.size() <= 40
+          && d.country is string && d.country.size() > 0 && d.country.size() <= 40
+          && d.type in ['normal','large','fly']
+          && d.k is int && d.k > 0 && d.k <= 300
+          && d.hs is int && d.hs > 0 && d.hs <= 300
+          && d.levels is string && d.levels.size() <= 60
+          && (!('look' in d) || (d.look is string && d.look.size() <= 4000))
+          && d.updatedAt is int;
+      }
+      allow read: if signedIn();
+      allow create, update: if shOk();
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
   }
 }
