@@ -32011,6 +32011,32 @@ function mk3(CT,cv){
   return W}
  R.walkDur=function(J){try{return J?wkEnsure(J).total:0}catch(e){return 0}};
  var marker=$('jvFlightMarker'),markerPos=new T.Vector3();
+ var joyJ=null,joyT0=null,joyW=0;
+ /* radość po skoku: ręce w V, pięść, machanie, oklaski nad głową, „samolot" – nakładane na ramiona/łokcie/nadgarstki po wyhamowaniu lądowania */
+ function joyPose(S,o,sA,sB,wA,wB,eA,eB){
+  joyW=0;var J=S.J;if(!J)return;
+  if(joyJ!==J){joyJ=J;joyT0=null}
+  if(joyT0==null){if(S.t-J.tLand>.55)joyT0=performance.now();else return}
+  var u=(performance.now()-joyT0)/1000,k=sm(u/.5),kind=S.joyKind,s1=Math.sin(u*8),s2=Math.sin(u*6.2+1),s3=Math.sin(u*5);joyW=k;
+  function to(w,e,wx,wy,wz,ex,ey,ez){w.x=lerp(w.x,wx,k);w.y=lerp(w.y,wy,k);w.z=lerp(w.z,wz,k);e.x=lerp(e.x,ex,k);e.y=lerp(e.y,ey,k);e.z=lerp(e.z,ez,k)}
+  if(kind==='v'){
+   to(wA,eA,sA.x+.08+.03*s1,sA.y+.46+.03*s2,sA.z+.20+.05*s1,sA.x+.04,sA.y+.25,sA.z+.17);
+   to(wB,eB,sB.x+.08-.03*s1,sB.y+.46-.03*s2,sB.z-.20-.05*s1,sB.x+.04,sB.y+.25,sB.z-.17)}
+  else if(kind==='fistR'||kind==='fistL'){
+   var A=kind==='fistR',sh=A?sA:sB,w=A?wA:wB,e=A?eA:eB,sg=A?1:-1,pump=.05*Math.max(0,Math.sin(u*9));
+   to(w,e,sh.x+.09,sh.y+.43+pump,sh.z+sg*.10,sh.x+.05,sh.y+.24,sh.z+sg*.15)}
+  else if(kind==='waveR'||kind==='waveL'){
+   var A2=kind==='waveR',sh2=A2?sA:sB,w2=A2?wA:wB,e2=A2?eA:eB,sg3=A2?1:-1;
+   to(w2,e2,sh2.x+.05,sh2.y+.42,sh2.z+sg3*(.18+.20*s3),sh2.x+.04,sh2.y+.26,sh2.z+sg3*(.20+.06*s3))}
+  else if(kind==='clap'){
+   var c=(1+Math.cos(u*10))/2;
+   to(wA,eA,sA.x+.14,sA.y+.44,.04+.07*c,sA.x+.06,sA.y+.22,.22);
+   to(wB,eB,sB.x+.14,sB.y+.44,-.04-.07*c,sB.x+.06,sB.y+.22,-.22)}
+  else{
+   var sway=.05*Math.sin(u*3.4);
+   to(wA,eA,sA.x,sA.y+.02+sway,.50,sA.x,sA.y,.30);
+   to(wB,eB,sB.x,sB.y+.02-sway,-.50,sB.x,sB.y,-.30)}
+ }
  let lastShadowTime=-Infinity;
  R.setBibCtx=function(x){bibCtx=x;bibKey=null};
  R.render=function(S){if((S.duelInfo||null)!==duelNow){duelNow=S.duelInfo||null;wkJ=null;duelG=-1}if(S.walkT==null)duelG=-1;
@@ -32057,11 +32083,11 @@ function mk3(CT,cv){
   var wristA=V(hand[0],hand[1],handZ),wristB=V(hand[0],hand[1],-handZ);
   sA.lerpVectors(collar,pelvis,.13);sB.copy(sA);sA.z=.144;sB.z=-.144;
   shoulders[0].position.copy(sA);shoulders[1].position.copy(sB);
-  var elA=V(el[0],el[1],elZ),elB=V(el[0],el[1],-elZ);if(WK&&WK.carry)WK.carry(sA,sB,wristA,wristB,elA,elB,fA,fB,zf);try{snwArm(S,sA,wristA,elA,sB,wristB,elB)}catch(e){}arms[0](sA,elA,wristA);arms[1](sB,elB,wristB);
+  var elA=V(el[0],el[1],elZ),elB=V(el[0],el[1],-elZ);joyW=0;if(S.joyKind&&!WK&&o.phase==='slide'&&!(S.J&&S.J.fall)){try{joyPose(S,o,sA,sB,wristA,wristB,elA,elB)}catch(e){console.warn('Radość:',e)}}if(WK&&WK.carry)WK.carry(sA,sB,wristA,wristB,elA,elB,fA,fB,zf);try{snwArm(S,sA,wristA,elA,sB,wristB,elB)}catch(e){}arms[0](sA,elA,wristA);arms[1](sB,elB,wristB);
   gloves[0].position.copy(wristA);gloves[1].position.copy(wristB);
   hip.position.copy(V(Hp[0],Hp[1],0));hip.quaternion.copy(tor.quaternion);
   head.position.copy(V(hd[0],hd[1],0));
-  head.rotation.z=-p.ta*.28;
+  head.rotation.z=-p.ta*.28+joyW*.22;
   neck.position.lerpVectors(V(Sh[0],Sh[1],0),head.position,.44);neck.quaternion.copy(tor.quaternion);
   bt1.position.copy(fA).add(new T.Vector3(.03,0,0));bt2.position.copy(fB).add(new T.Vector3(.03,0,0));shaftUpdate(0,fA,kA);shaftUpdate(1,fB,kB);
   skA.position.set(fA.x,0,zf);skB.position.set(fB.x,0,-zf);
@@ -33181,7 +33207,7 @@ function playRival(CT,round,cb){
  var G=CT.G,seed=[CT.res.course,CT.res.date,a.name,1,s.dist].join('|'),J=buildJump(G,s.dist,!!s.fall,seed);
  setSkinDuel(CT,round);clearTimeout(CT.duelTimer);clearTimeout(CT.stepTimer);
  if(ST.sp){try{ST.sp.dispose()}catch(e){}ST.sp=null}if(ST.raf)cancelAnimationFrame(ST.raf);ST.tok=(ST.tok||0)+1;var tok=ST.tok;
- ST.J=J;ST.G=G;ST.th=CT.th;ST.fans=CT.fans;ST.host=CT.host;ST.summer=CT.summer;ST.nat=a.nation;ST.noSnow=false;ST.gear=null;
+ ST.J=J;ST.G=G;ST.th=CT.th;ST.fans=CT.fans;ST.host=CT.host;ST.summer=CT.summer;ST.joyKind=null;ST.nat=a.nation;ST.noSnow=false;ST.gear=null;
  ST.cam=null;ST.cm=null;ST.opening=false;ST.view=VIEW;ST.paused=false;ST.t=0;ST.shown=true;ST.t0=null;ST.cardHide=false;ST.walkT=null;ST.walkOn=false;ST.crowdShot=null;ST.postBnr=true;
  ST.leadDistance=null;ST.cutDistance=null;ST.bib=stage.bibOf?stage.bibOf(a):null;ST.bibNo=du.rivQ;ST.bibSub=0;ST.bib2D=null;
  try{var _B=window.PSS_BIBS;ST.bib2D=_B?_B.side(_B.designFor(_B.ctxFromRes(CT.res||{}),ST.bib),ST.bib):null}catch(e){ST.bib2D=null}
@@ -33225,7 +33251,7 @@ function playRival(CT,round,cb){
 function firstRoundNo(CT,stage){try{var s0=(CT&&CT.plan&&CT.plan.stages&&CT.plan.stages[0]);if(s0&&s0.koBib&&stage&&stage.owner===s0.owner)return s0.koBib;s0=(CT&&CT.plan&&CT.plan.stages&&CT.plan.stages[0])||stage,k=s0.order.indexOf(stage.owner)+1;if(k<1)k=stage.order.indexOf(stage.owner)+1;return k>0?k:0}catch(e){return 0}}
 function playJump(CT,round,introOnly=false){
  $('jvLight').style.display='block';CT.round=round;setSkinDuel(CT,round);ST.duelInfo=null;try{var _du=introOnly?null:duelOf(CT,round);if(_du&&!_du.rivalDsq)ST.duelInfo={nat:_du.rival.nation,name:_du.rival.name,kind:duelKind(CT,round),suit:null}}catch(e){}var row=CT.row,stage=CT.plan.stages[round-1],s=stage.shot||{dist:CT.G.K},G=CT.G;ST.leadDistance=introOnly?null:stage.target;ST.cutDistance=introOnly?null:stage.cutDistance;ST.bib=stage.bib;ST.bibNo=firstRoundNo(CT,stage);ST.bibSub=stage.bibSub||0;try{var _B=window.PSS_BIBS;ST.bib2D=_B?_B.side(_B.designFor(_B.ctxFromRes(CT.res||{}),stage.bib),stage.bib):null}catch(e){ST.bib2D=null}
- if(ST.sp){try{ST.sp.dispose()}catch(e){}ST.sp=null}if(ST.raf)cancelAnimationFrame(ST.raf);ST.tok=(ST.tok||0)+1;var tok=ST.tok;var J=buildJump(G,s.dsqStart?G.K*.9:s.dist,s.fall,[CT.res.course,CT.res.date,row.name,round,s.dist].join('|'));ST.J=J;ST.G=G;ST.th=CT.th;ST.fans=CT.fans;ST.host=CT.host;ST.summer=CT.summer;ST.nat=CT.nat;try{ST.gear=window.PSS_GEAR?window.PSS_GEAR.viewerFrom(readP()):null}catch(e){ST.gear=null}ST.noSnow=false;ST.cam=null;ST.cm=null;ST.opening=true;ST.view=VIEW;ST.paused=false;$('jvPause').textContent='PAUZA';ST.t=0;ST.shown=false;ST.postBnr=false;ST.t0=null;ST.cardHide=false;ST.walkT=null;ST.walkOn=false;ST.walkT=null;ST.walkOn=false;
+ if(ST.sp){try{ST.sp.dispose()}catch(e){}ST.sp=null}if(ST.raf)cancelAnimationFrame(ST.raf);ST.tok=(ST.tok||0)+1;var tok=ST.tok;var J=buildJump(G,s.dsqStart?G.K*.9:s.dist,s.fall,[CT.res.course,CT.res.date,row.name,round,s.dist].join('|'));ST.J=J;ST.G=G;ST.th=CT.th;ST.fans=CT.fans;ST.host=CT.host;ST.summer=CT.summer;ST.nat=CT.nat;ST.joyKind=(!introOnly&&!s.dsqStart&&window.PSS_JOY&&window.PSS_JOY.ok(s.dist,G.HS,s.fall))?window.PSS_JOY.pick():null;try{ST.gear=window.PSS_GEAR?window.PSS_GEAR.viewerFrom(readP()):null}catch(e){ST.gear=null}ST.noSnow=false;ST.cam=null;ST.cm=null;ST.opening=true;ST.view=VIEW;ST.paused=false;$('jvPause').textContent='PAUZA';ST.t=0;ST.shown=false;ST.postBnr=false;ST.t0=null;ST.cardHide=false;ST.walkT=null;ST.walkOn=false;ST.walkT=null;ST.walkOn=false;
  $('jvB1').style.display='none';$('jvB2').style.display='none';$('jvRes').style.display='none';$('jvBar').style.display='none';$('jvJ').style.display='none';$('jvV').style.display='flex';
  var card=$('jvCard'),cw=$('jvCardW');cw.style.display='flex';var fc=$('jvFace');fc.innerHTML='';try{var pp=readP();if(pp&&pp.face&&window.PSS_FACE)fc.innerHTML=window.PSS_FACE.svg(pp.face,{label:'Twarz zawodnika'})}catch(e){}
  var sub='<div class="sub">'+round+'. seria · nr '+(stage.order.indexOf(stage.owner)+1)+' / '+stage.order.length+'</div>';
@@ -33296,7 +33322,7 @@ function startTop3(CT,done){
  function one(en,cb){
   var a=en.a,s=en.shot,G=CT.G,seed=[CT.res.course,CT.res.date,a.name,1,s.dist].join('|'),J=buildJump(G,s.dist,!!s.fall,seed);
   if(ST.sp){try{ST.sp.dispose()}catch(e){}ST.sp=null}if(ST.raf)cancelAnimationFrame(ST.raf);ST.tok=(ST.tok||0)+1;var tok=ST.tok;
-  ST.J=J;ST.G=G;ST.th=CT.th;ST.fans=CT.fans;ST.host=CT.host;ST.summer=CT.summer;ST.nat=a.nation;ST.noSnow=true;
+  ST.J=J;ST.G=G;ST.th=CT.th;ST.fans=CT.fans;ST.host=CT.host;ST.summer=CT.summer;ST.joyKind=null;ST.nat=a.nation;ST.noSnow=true;
   ST.gear=null;try{if(CT.row&&a.name===CT.row.name&&window.PSS_GEAR)ST.gear=window.PSS_GEAR.viewerFrom(readP())}catch(e){ST.gear=null}
   ST.cam=null;ST.cm=null;ST.opening=false;ST.view=VIEW;ST.paused=false;ST.t=0;ST.shown=true;ST.t0=null;ST.cardHide=true;ST.walkT=null;ST.walkOn=false;ST.crowdShot=null;
   ST.duelInfo=null;ST.leadDistance=null;ST.cutDistance=null;ST.bib=en.bib;ST.bibNo=en.bibNo;ST.bibSub=0;ST.bib2D=null;
@@ -58491,6 +58517,12 @@ window.PSS_START={LIMIT:LIMIT,greenAt:greenAt,
 
 </script>
 
+<script id="pss-joy">
+/* v78: radość skoczka po lądowaniu – aktywna, gdy skok gracza ma min. 95% HS (rozmiaru skoczni). Rysowanie: joyPose() w mk3. */
+window.PSS_JOY={min:.95,kinds:['v','fistR','fistL','waveR','waveL','clap','plane'],
+ ok:function(dist,HS,fall){return !fall&&isFinite(Number(dist))&&isFinite(Number(HS))&&Number(HS)>0&&Number(dist)>=window.PSS_JOY.min*Number(HS)},
+ pick:function(){var k=window.PSS_JOY.kinds;return k[Math.floor(Math.random()*k.length)]}};
+</script>
 <script id="pss-training">
 /* === TRENING ===
    Przycisk na ekranie tworzenia postaci: wybór skoczni i samodzielne oddawanie skoków.
@@ -58953,7 +58985,7 @@ function frame(now){
   var wOn=!!(comp&&st.phase==='slide'&&!st.fall&&R.walkDur),wT=null,wEnd=false;
   if(wOn&&comp.live&&t>=J.tEnd-.001){comp.wT=(comp.wT==null?0:comp.wT+dt);wT=comp.wT;if(wT>=R.walkDur(J))wEnd=true}
   var roll=0,skiSt=0;if(st.phase==='fly'&&pl.phase==='fly'){var f=sm((t-J.tTake)/.35)*(1-sm((t-(J.tLand-.9))/.6));roll=stylePose(pl,st.pit,f,st.wob,t,st.wph);skiSt=st.pit*f}
-  var _ln=compLines();try{R.render({orbit:ORB,leadDistance:_ln.lead,cutDistance:_ln.cut,nat:'POL',snwNat:(comp?startNat():null),host:(comp&&hill?(function(){try{return jv().hostCode(hill.name)}catch(e){return null}})():null),t:t,dt:dt,zoom:(wT!=null?1:trZoomV),view:(wT!=null?'tv':trView),walkOn:wOn,walkT:wT,pl:pl,J:J,lat:0,roll:roll,bib:(comp&&comp.hud&&comp.hud.bib)||null,bibNo:(comp&&comp.hud&&comp.hud.bibNo)||(st&&st.bibNo)||0,bibSub:(comp&&comp.hud&&comp.hud.bibSub)||0,skiStyle:skiSt,gear:gearC,duelInfo:(comp&&comp.hud&&comp.hud.duelInfo)||null})}
+  var _ln=compLines();try{R.render({orbit:ORB,leadDistance:_ln.lead,cutDistance:_ln.cut,nat:'POL',snwNat:(comp?startNat():null),host:(comp&&hill?(function(){try{return jv().hostCode(hill.name)}catch(e){return null}})():null),t:t,dt:dt,zoom:(wT!=null?1:trZoomV),view:(wT!=null?'tv':trView),walkOn:wOn,walkT:wT,pl:pl,J:J,lat:0,roll:roll,joyKind:((st.phase==='slide'&&!st.fall&&window.PSS_JOY&&window.PSS_JOY.ok(st.D,G.HS,st.fall))?((st.joyJ!==st.J&&(st.joyJ=st.J,st.joyK=window.PSS_JOY.pick())),st.joyK):null),bib:(comp&&comp.hud&&comp.hud.bib)||null,bibNo:(comp&&comp.hud&&comp.hud.bibNo)||(st&&st.bibNo)||0,bibSub:(comp&&comp.hud&&comp.hud.bibSub)||0,skiStyle:skiSt,gear:gearC,duelInfo:(comp&&comp.hud&&comp.hud.duelInfo)||null})}
   catch(e){console.warn('Trening (render):',e);R=null;fail('Błąd renderowania sceny 3D.')}
   if(wEnd)postReplayStart(close);
 }
