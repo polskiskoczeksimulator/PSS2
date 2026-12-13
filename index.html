@@ -54621,7 +54621,7 @@ html.pss-wk-open{overflow:hidden;}
   var BUN={name:'Bułka z bananem Małysza',info:'Cztery losowo wybrane z siedmiu statystyk skokowych Twojego zawodnika dostają po losowej wartości od 90 do 110.'};
   var STAT_PL={approach:'Pozycja najazdowa',takeoff:'Wybicie',flight:'Lot',landing:'Lądowanie',mentality:'Psychika',strength:'Siła',iq:'IQ'};
   var SW_AT=Date.UTC(2026,10,29,20,0,0),END_AT=Date.UTC(2026,11,13,20,0,0); /* 29.11.2026 21:00 CET → +14 dni (13.12.2026 21:00); przedłużono o 7 dni */
-  function vis(){return Date.now()>=SW_AT?[2,3]:[0,1];}
+  function vis(){return [0,2,1];} /* v104: bez limitu czasu; legendy (Stoch, Małysz) osobno, a plansze 1 i 3 pokazywane razem w jednej zakładce „POZOSTAŁE WYZWANIA” (zapisy zostają osobne) */
   function prizeOf(b){return b===2?BUN:HELMET;}
   function prizeImg(b){return b===2?'mh':'h';}
 
@@ -54804,7 +54804,7 @@ html.pss-wk-open{overflow:hidden;}
     {key:'pssWeeklyMalysz_v1',n:5,cards:CARDS3,img:'m',bg:'mbg',name:'ADAM MAŁYSZ',tab:'ADAM MAŁYSZ',alt:'Adam Małysz — ',intro:INTRO3,seq:true},
     {key:'pssWeeklyB4_v1',n:6,cards:CARDS4,img:'e',bg:'bg2',name:'POZOSTAŁE WYZWANIA',tab:'POZOSTAŁE WYZWANIA',alt:'',intro:INTRO2,seq:false}
   ];
-  var cur=0; /* aktualnie oglądana plansza */
+  var cur=0,dB=null; /* aktualnie oglądana plansza; dB = plansza karty otwartej w szczegółach */
   /* zablokowane karty: prawdziwie ciemna kopia obrazu (DOM nie zawiera wersji odblokowanej) */
   var DARK={},BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
   function makeDark(i,b){
@@ -55161,17 +55161,17 @@ html.pss-wk-open{overflow:hidden;}
   }
   /* po zmianie wyzwania nagroda Stocha, która czekała na odkrycie, zostaje przyznana automatycznie */
   function autoRevealStoch(){
-    if(Date.now()<SW_AT)return;
+    return; /* v103: plansza Stocha jest zawsze widoczna — nagrodę gracz odkrywa sam */
     var st=load(0);
     if(st.helmet&&!st.revealed){st.revealed=Date.now();save(st,0);}
   }
   function evaluate(p){
     try{var cc=String((p&&p.careerId)||('n:'+(p&&p.name)));if(cc!==curCid){curCid=cc;ownT=0;}}catch(e){}
     var nw=Date.now();
-    if(nw<SW_AT)evaluate1(p);
-    try{evaluate3(p,nw>=SW_AT&&nw<END_AT);}catch(e){console.warn('Wyzwanie tygodnia (plansza 3):',e);}
-    try{if(nw<SW_AT)evaluate2(p);}catch(e){console.warn('Wyzwanie tygodnia (plansza 2):',e);}
-    try{evaluate4(p,nw>=SW_AT&&nw<END_AT);}catch(e){console.warn('Wyzwanie tygodnia (plansza 4):',e);}
+    try{evaluate1(p);}catch(e){console.warn('Wyzwanie tygodnia (plansza 1):',e);}
+    try{evaluate3(p,true);}catch(e){console.warn('Wyzwanie tygodnia (plansza 3):',e);}
+    try{evaluate2(p);}catch(e){console.warn('Wyzwanie tygodnia (plansza 2):',e);}
+    try{evaluate4(p,true);}catch(e){console.warn('Wyzwanie tygodnia (plansza 4):',e);}
     try{if(window.__pssAdvent)window.__pssAdvent.evaluate(p);}catch(e){console.warn('Kalendarz adwentowy:',e);}
   }
 
@@ -55299,26 +55299,27 @@ html.pss-wk-open{overflow:hidden;}
   function render(){
     if(!root)return;
     if(vis().indexOf(cur)<0)cur=vis()[0];
-    var b=cur,B=BOARDS[b],st=load(b),box=root.querySelector('#pssWkCards'),html='',done=0,i;
+    var b=cur,B=BOARDS[b],st=load(b),box=root.querySelector('#pssWkCards'),html='',done=0,i,bl=b===1?[1,3]:[b],tot=bl.reduce(function(a,x){return a+BOARDS[x].n;},0);
+    box.classList.toggle('is-merged',bl.length>1);
     root.style.setProperty('--wk-bg','url("'+(IMG[B.bg]||'')+'")');
     root.classList.toggle('is-b2',b===1||b===3);
     root.querySelector('#pssWkName').textContent=B.name;
-    root.querySelector('#pssWkIntro').textContent=B.intro;
+    root.querySelector('#pssWkIntro').textContent=bl.length>1?'Odblokuj wszystkie dwanaście kart, wykonując kolejne wyzwania. Karty możesz odblokowywać w dowolnej kolejności.':B.intro;
     root.querySelector('#pssWkTabs').innerHTML=vis().map(function(n){var x=BOARDS[n];
-      var d=load(n).cards.filter(Boolean).length;
-      return '<button type="button" role="tab" class="wk-tab'+(n===b?' is-on':'')+'" data-b="'+n+'" aria-selected="'+(n===b)+'">'+esc(x.tab)+' <small>'+d+'/'+x.n+'</small></button>';
+      var gl=n===1?[1,3]:[n],d=0,tn=0;gl.forEach(function(g){d+=load(g).cards.filter(Boolean).length;tn+=BOARDS[g].n;});
+      return '<button type="button" role="tab" class="wk-tab'+(n===b?' is-on':'')+'" data-b="'+n+'" aria-selected="'+(n===b)+'">'+esc(x.tab)+' <small>'+d+'/'+tn+'</small></button>';
     }).join('');
-    for(i=0;i<B.n;i++){
-      var ok=!!st.cards[i];if(ok)done++;
+    bl.forEach(function(bb){var BB=BOARDS[bb],S=load(bb);for(i=0;i<BB.n;i++){
+      var ok=!!S.cards[i];if(ok)done++;
       html+='<div class="wk-slot">'+
-        '<button type="button" class="wk-card'+(ok?'':' is-locked')+'" data-i="'+i+'" aria-label="'+esc(B.cards[i].title)+(ok?'':' — zablokowana')+'">'+
-          '<img src="'+cardSrc(i,ok,b)+'" alt="Karta: '+esc(B.alt+B.cards[i].title)+'" draggable="false">'+
+        '<button type="button" class="wk-card'+(ok?'':' is-locked')+'" data-i="'+i+'" data-b="'+bb+'" aria-label="'+esc(BB.cards[i].title)+(ok?'':' — zablokowana')+'">'+
+          '<img src="'+cardSrc(i,ok,bb)+'" alt="Karta: '+esc(BB.alt+BB.cards[i].title)+'" draggable="false">'+
           (ok?'':'<span class="wk-lock" aria-hidden="true">🔒</span>')+
         '</button>'+
-        '<div class="wk-under">'+(ok?'<button type="button" class="wk-dl" data-dl="'+i+'">POBIERZ</button>':'<span class="wk-locked-txt">ZABLOKOWANA</span>')+'</div>'+
-        '<div class="wk-pct" data-pk="'+b+'_'+i+'">'+pctHtml(b,i)+'</div>'+
+        '<div class="wk-under">'+(ok?'<button type="button" class="wk-dl" data-dl="'+i+'" data-b="'+bb+'">POBIERZ</button>':'<span class="wk-locked-txt">ZABLOKOWANA</span>')+'</div>'+
+        '<div class="wk-pct" data-pk="'+bb+'_'+i+'">'+pctHtml(bb,i)+'</div>'+
       '</div>';
-    }
+    }});
     var foot=root.querySelector('#pssWkFoot');
     if(B.seq){
       var PZ=prizeOf(b),PI=IMG[prizeImg(b)]||'';
@@ -55332,15 +55333,15 @@ html.pss-wk-open{overflow:hidden;}
           '<span class="wk-q" aria-hidden="true">?</span></button>'+
           '<div class="wk-under">'+(ready?'<span class="wk-ready-txt">KLIKNIJ, ABY ODKRYĆ</span>':'<span class="wk-locked-txt">NAGRODA SPECJALNA</span>')+'</div></div>';
       }
-      foot.innerHTML='<div class="wk-progress"><b>'+done+'</b> / '+B.n+' kart odblokowanych</div>'+
+      foot.innerHTML='<div class="wk-progress"><b>'+done+'</b> / '+tot+' kart odblokowanych</div>'+
         (st.revealed
           ?'<div class="wk-hint wk-hint-gold">Seria ukończona! '+esc(PZ.name)+' czeka w zakładce ARTEFAKTY w ekranie kariery.</div>'
           :(st.helmet
             ?'<div class="wk-hint wk-hint-gold">Seria ukończona! Kliknij czarne pole ze znakiem zapytania, aby odkryć nagrodę specjalną.</div>'
             :'<div class="wk-hint">Kliknij kartę, aby poznać jej historię i warunek odblokowania. Ukończ wszystkie 5 wyzwań, aby odkryć nagrodę specjalną.</div>'));
     }else{
-      foot.innerHTML='<div class="wk-progress"><b>'+done+'</b> / '+B.n+' kart odblokowanych</div>'+
-        (done===B.n
+      foot.innerHTML='<div class="wk-progress"><b>'+done+'</b> / '+tot+' kart odblokowanych</div>'+
+        (done===tot
           ?'<div class="wk-hint wk-hint-gold">Wszystkie wyzwania ukończone! Wszystkie karty znajdziesz też w ALBUMIE.</div>'
           :'<div class="wk-hint">Kliknij kartę, aby poznać jej historię i warunek odblokowania. Karty możesz odblokowywać w dowolnej kolejności. Odblokowane karty trafiają do ALBUMU.</div>');
     }
@@ -55356,17 +55357,17 @@ html.pss-wk-open{overflow:hidden;}
       var art_=t.closest('#pssArtifactsBtn');
       if(art_){e.preventDefault();openArt();return;}
       var dl=t.closest('.wk-dl');
-      if(dl){e.stopPropagation();download(parseInt(dl.getAttribute('data-dl'),10));return;}
+      if(dl){e.stopPropagation();download(parseInt(dl.getAttribute('data-dl'),10),parseInt(dl.getAttribute('data-b'),10));return;}
       var my=t.closest('#pssWkCards .wk-mystery');
       if(my){onMystery(my);return;}
       var tab=t.closest('#pssWkTabs .wk-tab');
       if(tab){switchBoard(parseInt(tab.getAttribute('data-b'),10));return;}
       var card=t.closest('#pssWkCards .wk-card[data-i]');
-      if(card){openDetail(parseInt(card.getAttribute('data-i'),10));return;}
+      if(card){openDetail(parseInt(card.getAttribute('data-i'),10),parseInt(card.getAttribute('data-b'),10));return;}
     });
   }
   function openWeekly(n){
-    ensureRoot();if(typeof n==='number'&&vis().indexOf(n)>=0)cur=n;if(vis().indexOf(cur)<0)cur=vis()[0];evalStored();render();
+    ensureRoot();if(n===3)n=1;if(typeof n==='number'&&vis().indexOf(n)>=0)cur=n;if(vis().indexOf(cur)<0)cur=vis()[0];evalStored();render();
     root.classList.add('show');document.documentElement.classList.add('pss-wk-open');
     cdStart();
     try{if(window.__pssCardStats)window.__pssCardStats.load(function(){if(root&&root.classList.contains('show'))render();});}catch(e){}
@@ -55389,16 +55390,16 @@ html.pss-wk-open{overflow:hidden;}
     for(var i=0;i<4;i++)if(n[i])n[i].textContent=('0'+v[i]).slice(-2);
     el.classList.toggle('is-end',ms===0);
   }
-  function cdStart(){cdStop();cdTick();cdTimer=setInterval(cdTick,1000);}
+  function cdStart(){cdStop();} /* v103: brak odliczania — wyzwania bez limitu czasu */
   function cdStop(){if(cdTimer){clearInterval(cdTimer);cdTimer=null;}}
   function closeWeekly(){if(!root)return;cdStop();closeDetail();root.classList.remove('show');document.documentElement.classList.remove('pss-wk-open');}
   function refresh(){render();if(detail&&detail.classList.contains('show')&&detail._i!=null)fillDetail(detail._i);if(art&&art.classList.contains('show'))renderArt();}
 
   /* ---------- szczegóły karty ---------- */
-  function openDetail(i){ensureRoot();detail._i=i;fillDetail(i);detail.classList.add('show');}
-  function closeDetail(){if(detail){detail.classList.remove('show');detail._i=null;}}
+  function openDetail(i,bb){ensureRoot();dB=(bb==null||isNaN(bb))?cur:bb;detail._i=i;fillDetail(i);detail.classList.add('show');}
+  function closeDetail(){if(detail){detail.classList.remove('show');detail._i=null;dB=null;}}
   function fillDetail(i){
-    var b=cur,B=BOARDS[b],st=load(b),ok=!!st.cards[i],c=B.cards[i];
+    var b=dB!=null?dB:cur,B=BOARDS[b],st=load(b),ok=!!st.cards[i],c=B.cards[i];
     var prevLocked=B.seq&&i>0&&!st.cards[i-1];
     var dp=detail.querySelector('.wk-dp');
     dp.innerHTML=
@@ -55420,8 +55421,8 @@ html.pss-wk-open{overflow:hidden;}
   }
 
   /* ---------- pobieranie karty ---------- */
-  function download(i){
-    var b=cur,B=BOARDS[b],st=load(b);if(!st.cards[i])return;
+  function download(i,bb){
+    var b=(bb==null||isNaN(bb))?(dB!=null?dB:cur):bb,B=BOARDS[b],st=load(b);if(!st.cards[i])return;
     var src=IMG[B.img+(i+1)];if(!src)return;
     var a=document.createElement('a');a.href=src;a.download=B.cards[i].file+'.jpg';
     document.body.appendChild(a);a.click();a.remove();
@@ -55633,6 +55634,8 @@ html.pss-wk-open{overflow:hidden;}
   });
   var tabCss=document.createElement('style');
   tabCss.textContent=
+    '#pssWeekly .wk-cd{display:none!important}'+
+    '#pssWeekly .wk-cards.is-merged{flex-wrap:wrap;row-gap:26px}'+
     '#pssWeekly .wk-tabs{position:absolute;top:2vw;left:calc(2vw + 170px);z-index:6;display:flex;gap:10px}'+
     '#pssWeekly .wk-tab{cursor:pointer;padding:10px 20px;border:2px solid #6b5416;border-radius:0;background:rgba(0,0,0,.6);color:#c9a443;font-family:var(--pss-display);font-weight:800;font-size:1.05rem;letter-spacing:.08em;transform:skewX(-8deg);white-space:nowrap;transition:transform .22s var(--pss-spring),background .2s ease,color .2s ease,border-color .2s ease}'+
     '#pssWeekly .wk-tab small{margin-left:6px;opacity:.85;font-size:.8em}'+
