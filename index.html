@@ -32464,59 +32464,78 @@ function nhArch(c,x,z,span,col,txt,bg,fg){var T=THREE,g=c.gy(x,z),R=span/2,m=c.M
 /* płot z flagami / tyczki wzdłuż zeskoku */
 function nhPoles(c,s0,s1,step,col,hh,zoff){for(var s=s0;s<s1;s+=step)[-1,1].forEach(function(sd){var x=X3(c,s),z=sd*(c.hw+(zoff==null?.6:zoff)),g=c.gy(x,z);c.bx(.1,hh,.1,c.M(0xe8edf2),x,g+hh/2,z);c.bx(.04,hh*.45,.7,c.M(col),x,g+hh*.78,z)})}
 
-/* ================= OSLO HOLMENKOLLEN HS134: stalowa kratownica jak na zdjęciu ================= */
+/* ================= OSLO HOLMENKOLLEN HS134: srebrna, głęboka kratownica jak na zdjęciu (v102) ================= */
 function oslLattice(c){
- var T=THREE,V=function(x,y,z){return new T.Vector3(x,y,z)},mt=c.M(0xc9ced4),mt2=c.M(0xaab0b8),N=46,dep=3.3,off=.55,ZS=2.15,zs=[-ZS,ZS],P=[],i;
- for(i=0;i<=N;i++){var t=.02+.975*i/N,p=c.inP(t),a=c.inAng(t);P.push({p:p,s:Math.sin(a),k:Math.cos(a)})}
+ var T=THREE,V=function(x,y,z){return new T.Vector3(x,y,z)},mt=c.M(0xdde1e5),mt2=c.M(0xc3c9d0),mtD=c.M(0xa7aeb6),N=64,off=.5,ZS=2.15,zs=[-ZS,ZS],P=[],i;
+ function ss(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+ /* głębokość kratownicy rośnie ku górze rozbiegu (przy progu ~3 m, na szczycie ~7 m), dolny pas łagodnie wygięty */
+ function dep(t){return 3.4+5.6*ss(.05,.98,t)}
+ for(i=0;i<=N;i++){var t=.02+.975*i/N,p=c.inP(t),a=c.inAng(t);P.push({p:p,s:Math.sin(a),k:Math.cos(a),d:dep(t)})}
  function pt(j,z,d){var q=P[j];return V(q.p.x-q.s*d,q.p.y-q.k*d,z)}
  mergeBeams(c,function(){
   c.tag('beam');
   zs.forEach(function(z){
    for(i=0;i<N;i++){
-    c.beam(pt(i,z,off),pt(i+1,z,off),.2,mt);
-    c.beam(pt(i,z,off+dep),pt(i+1,z,off+dep),.28,mt);
-    c.beam(pt(i,z,off),pt(i+1,z,off+dep),.12,mt);
-    c.beam(pt(i,z,off+dep),pt(i+1,z,off),.12,mt);
+    var d0=off+P[i].d,d1=off+P[i+1].d;
+    c.beam(pt(i,z,off),pt(i+1,z,off),.26,mt);          /* pas górny */
+    c.beam(pt(i,z,d0),pt(i+1,z,d1),.40,mt);            /* pas dolny */
+    c.beam(pt(i,z,off),pt(i+1,z,d1),.17,mt2);          /* skratowanie X */
+    c.beam(pt(i,z,d0),pt(i+1,z,off),.17,mt2);
+    if(i%2===0)c.beam(pt(i,z,off),pt(i,z,d0),.15,mt2); /* słupki */
    }
-   for(i=0;i<=N;i+=2)c.beam(pt(i,z,off),pt(i,z,off+dep),.14,mt);
+   c.beam(pt(N,z,off),pt(N,z,off+P[N].d),.2,mt);
+   /* druga, zewnętrzna warstwa (rzadszy romb) – daje głębię jak na zdjęciu */
+   var zo=z*1.18;
+   for(i=0;i<N;i+=2){var k2=Math.min(N,i+2);
+    c.beam(V(P[i].p.x-P[i].s*(off+.25),P[i].p.y-P[i].k*(off+.25),zo),V(P[k2].p.x-P[k2].s*(off+P[k2].d-.2),P[k2].p.y-P[k2].k*(off+P[k2].d-.2),zo),.09,mtD);
+    c.beam(V(P[i].p.x-P[i].s*(off+P[i].d-.2),P[i].p.y-P[i].k*(off+P[i].d-.2),zo),V(P[k2].p.x-P[k2].s*(off+.25),P[k2].p.y-P[k2].k*(off+.25),zo),.09,mtD);
+    c.beam(pt(i,z,off+.2),V(pt(i,z,off+.2).x,pt(i,z,off+.2).y,zo),.07,mtD);
+   }
   });
-  for(i=0;i<=N;i+=2)c.beam(pt(i,-ZS,off+dep),pt(i,ZS,off+dep),.16,mt2);
-  for(i=0;i<N;i+=4){var k2=Math.min(N,i+4);c.beam(pt(i,-ZS,off+dep),pt(k2,ZS,off+dep),.09,mt2);c.beam(pt(i,ZS,off+dep),pt(k2,-ZS,off+dep),.09,mt2)}
-  /* podpory: smukłe nogi z usztywnieniem */
-  [.26,.46,.66,.84,.96].forEach(function(tp){
-   var p=c.inP(tp),a=c.inAng(tp),bx=p.x-Math.sin(a)*(off+dep),by=p.y-Math.cos(a)*(off+dep),tops=[];
-   zs.forEach(function(z){var zz=z*1.45,g=footing(c,bx,zz,1.6,1.6,0x8a8d90);tops.push(g);c.beam(V(bx,by,z),V(bx,g,zz),.42,mt)});
-   var m=Math.max(2,Math.round((by-tops[0])/4.2));
-   for(var j=1;j<m;j++){var f=j/m,yy=tops[0]+(by-tops[0])*f,wz=ZS*(1.45-.45*f);c.beam(V(bx,yy,-wz),V(bx,yy,wz),.18,mt2)}
-   c.beam(V(bx,tops[0]+.6,-ZS*1.45),V(bx,by,ZS),.14,mt2);c.beam(V(bx,tops[0]+.6,ZS*1.45),V(bx,by,-ZS),.14,mt2);
+  /* poprzeczki pod torem i stężenia płaszczyzny dolnej */
+  for(i=0;i<=N;i+=2){c.beam(pt(i,-ZS,off+P[i].d),pt(i,ZS,off+P[i].d),.2,mt2);c.beam(pt(i,-ZS,off),pt(i,ZS,off),.16,mt2)}
+  for(i=0;i<N;i+=4){var k3=Math.min(N,i+4);c.beam(pt(i,-ZS,off+P[i].d),pt(k3,ZS,off+P[k3].d),.1,mtD);c.beam(pt(i,ZS,off+P[i].d),pt(k3,-ZS,off+P[k3].d),.1,mtD)}
+  /* podpory: masywne kolumny z dolnego pasa, rozstawione na boki, z usztywnieniem */
+  [.30,.56,.80].forEach(function(tp){
+   var jj=Math.round((tp-.02)/.975*N),q=P[jj],bx=q.p.x-q.s*(off+q.d),by=q.p.y-q.k*(off+q.d),tops=[];
+   zs.forEach(function(z){var zz=z*1.9,g=footing(c,bx,zz,2.0,2.0,0x9a9da0);tops.push(g);c.beam(V(bx,by,z),V(bx,g,zz),.55,mt)});
+   var m=Math.max(2,Math.round((by-tops[0])/4.5));
+   for(var j=1;j<m;j++){var f=j/m,yy=tops[0]+(by-tops[0])*f,wz=ZS*(1.9-.9*f);c.beam(V(bx,yy,-wz),V(bx,yy,wz),.2,mt2);
+    var f2=(j-1)/m,yy2=tops[0]+(by-tops[0])*f2,wz2=ZS*(1.9-.9*f2);c.beam(V(bx,yy2,-wz2),V(bx,yy,wz),.12,mtD);c.beam(V(bx,yy2,wz2),V(bx,yy,-wz),.12,mtD)}
   });
  });
  c.tag('structure');
- wallDeck(c,-1,0xd3d7dc,1.15);wallDeck(c,1,0xd3d7dc,1.15);
+ /* półprzezroczysta „skóra” z blachy na zewnętrznej ścianie kratownicy – kratownica czytelna z daleka jak na zdjęciu */
+ (function(){var pos=[],idx=[],n=0,zo=ZS*1.1;
+  zs.forEach(function(z){var zz=z>0?zo:-zo,b0=n;
+   for(i=0;i<=N;i++){var q=P[i];pos.push(q.p.x-q.s*.5,q.p.y-q.k*.5,zz,q.p.x-q.s*(.5+q.d),q.p.y-q.k*(.5+q.d),zz);n+=2}
+   for(i=0;i<N;i++){var a=b0+i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}});
+  var g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  var m=c.M(0xeef0f3,{transparent:true,opacity:.28});m.side=T.DoubleSide;c.sc.add(new T.Mesh(g,m))})();
+ wallDeck(c,-1,0xe3e6ea,1.15);wallDeck(c,1,0xe3e6ea,1.15);
 }
 function oslTower(c){
- var T=THREE,V=function(x,y,z){return new T.Vector3(x,y,z)},mt=c.M(0xc9ced4),mw=c.M(0xeceef0),x=c.T0.x-1.0,yT=c.T0.y,g=footing(c,x-2.6,0,7,6.6,0x8a8d90),ZS=2.15;
+ var T=THREE,V=function(x,y,z){return new T.Vector3(x,y,z)},mt=c.M(0xdde1e5),mt2=c.M(0xc3c9d0),mw=c.M(0xf1f3f5),x=c.T0.x-1.0,yT=c.T0.y,ZS=2.15,qs=c.inP(.99),qa=c.inAng(.99),bxT=qs.x-Math.sin(qa)*(.5+7.4),byT=qs.y-Math.cos(qa)*(.5+7.4),g=footing(c,bxT-1.5,0,9,7.6,0x9a9da0);
  c.tag('frame');
- /* nogi startowe: dwie pary słupów z krzyżowym stężeniem */
+ /* dwie masywne kolumny pod szczytem kratownicy, rozstawione szerzej niż tor, ze stężeniem krzyżowym */
  [-ZS,ZS].forEach(function(z){
-  var zz=z*1.2,xa=x-.2,xb=x-4.2;
-  c.beam(V(xa,yT-.6,z),V(xa,g,zz),.46,mt);c.beam(V(xb,yT-.6,z),V(xb,g,zz),.46,mt);
-  var m=Math.max(2,Math.round((yT-g)/4.5));
-  for(var j=0;j<m;j++){var y0=g+(yT-.6-g)*j/m,y1=g+(yT-.6-g)*(j+1)/m;c.beam(V(xa,y0,zz),V(xb,y1,zz),.13,mt);c.beam(V(xb,y0,zz),V(xa,y1,zz),.13,mt);c.beam(V(xa,y1,zz),V(xb,y1,zz),.16,mt)}
+  var zz=z*1.7,xa=bxT+.6,xb=bxT-3.6;
+  c.beam(V(xa,byT,z),V(xa,g,zz),.6,mt);c.beam(V(xb,byT,z),V(xb,g,zz),.6,mt);
+  var m=Math.max(3,Math.round((byT-g)/4.2));
+  for(var j=0;j<m;j++){var y0=g+(byT-g)*j/m,y1=g+(byT-g)*(j+1)/m;c.beam(V(xa,y0,zz),V(xb,y1,zz),.16,mt2);c.beam(V(xb,y0,zz),V(xa,y1,zz),.16,mt2);c.beam(V(xa,y1,zz),V(xb,y1,zz),.2,mt2)}
  });
- c.beam(V(x-.2,yT-.6,-ZS),V(x-.2,yT-.6,ZS),.22,mt);c.beam(V(x-4.2,yT-.6,-ZS),V(x-4.2,yT-.6,ZS),.22,mt);
  c.tag('structure');
- /* podest, słupki, skośny dach, szklana ściana z tyłu */
- c.bx(5.6,.45,5.6,c.M(0x9aa0a6),x-2.2,yT-.3,0);
- [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(function(q){c.bx(.2,3.5,.2,mt,x-2.2+q[0]*2.6,yT+1.7,q[1]*2.6)});
- var rf=c.bx(6.4,.32,6.2,mw,x-2.2,yT+3.55,0);rf.rotation.z=-.16;
- c.bx(.16,3.2,5.4,c.mats.glass,x-4.9,yT+1.4,0);
- /* flaga Norwegii: czerwone pole, biały krzyż z niebieskim wnętrzem */
- var fx=x-2.2,fy=yT+9.6;
- c.beam(V(fx,yT+3.6,0),V(fx,yT+11.2,0),.1,c.mats.steel);
- c.bx(.05,2.3,3.5,c.E(0xc8102e),fx,fy,1.8);
- c.bx(.06,.62,3.5,c.E(0xffffff),fx,fy,1.8);c.bx(.06,2.3,.62,c.E(0xffffff),fx,fy,.95);
- c.bx(.07,.32,3.5,c.E(0x00205b),fx,fy,1.8);c.bx(.07,2.3,.32,c.E(0x00205b),fx,fy,.95);
+ /* domek startowy: szklany front, jasny dach, platforma na końcu kratownicy */
+ c.bx(6.2,.5,5.6,c.M(0xaab0b6),x-2.4,yT-.3,0);
+ [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(function(q){c.bx(.18,3.2,.18,mt,x-2.4+q[0]*2.8,yT+1.4,q[1]*2.6)});
+ var rf=c.bx(6.8,.3,6.2,mw,x-2.4,yT+3.15,0);rf.rotation.z=-.12;
+ c.bx(.14,2.9,5.2,c.mats.glass,x-5.3,yT+1.3,0);
+ /* maszt z flagą Norwegii */
+ var fx=x-2.4,fy=yT+8.6;
+ c.beam(V(fx,yT+3.2,0),V(fx,yT+10.2,0),.09,c.mats.steel);
+ c.bx(.05,2.0,3.1,c.E(0xc8102e),fx,fy,1.6);
+ c.bx(.06,.54,3.1,c.E(0xffffff),fx,fy,1.6);c.bx(.06,2.0,.54,c.E(0xffffff),fx,fy,.85);
+ c.bx(.07,.28,3.1,c.E(0x00205b),fx,fy,1.6);c.bx(.07,2.0,.28,c.E(0x00205b),fx,fy,.85);
 }
 (function(){var O=HILLX.osl;if(!O)return;O.sky='grey';O.trees=2;O.clear=24;O.truss=oslLattice;O.tower=oslTower})();
 
