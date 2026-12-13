@@ -31794,14 +31794,30 @@ function mk3(CT,cv){
   ca.needsUpdate=true;
  }
  var head=new T.Group();sg2.add(head);
- /* v97: twarz okrąglejsza i pełniejsza (jak na wzorcu): szersza czaszka i żuchwa, wyraźne policzki, mały nos, pełniejsze usta */
- oval(head,mSkin,.014,-.016,0,.106,.14,.099);
- oval(head,mSkin,.044,-.082,0,.082,.07,.093);
- [-1,1].forEach(function(sg){oval(head,mSkin,.082,-.06,.066*sg,.046,.042,.04)});
- oval(head,mSkin,.07,-.112,0,.05,.03,.06);
- oval(head,mSkin,.117,-.045,0,.031,.031,.022);
- oval(head,M(0xb86b5e),.108,-.093,0,.011,.006,.026);
- oval(head,M(0x995b4b),.112,-.083,0,.012,.005,.031);
+ /* v99: twarz jako jedna gładka, odkształcona siatka (zamiast sklejonych owali): jajowata czaszka, lekko zwężona żuchwa,
+    policzki, nos, podbródek, wargi, oczy i brwi (widoczne, gdy gogle są podniesione na kask) */
+ (function(){
+  var FB=[[.088,-.058,.062,.042,.040,.034,.015,1],[.120,-.048,0,.026,.026,.013,.030,0],[.112,-.022,0,.022,.030,.013,.009,0],[.084,-.145,0,.034,.026,.034,.012,0],
+          [.108,-.094,0,.020,.016,.032,.007,0],[.050,-.120,.070,.040,.030,.030,.006,1],[.104,-.004,.046,.030,.016,.022,-.007,1]];
+  function sst(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+  var fg=new T.SphereGeometry(1,64,48),ps=fg.attributes.position,i,k,cx=.016,cy=-.026,rx=.100,ry=.128,rz=.088;
+  for(i=0;i<ps.count;i++){
+   var dx=ps.getX(i),dy=ps.getY(i),dz=ps.getZ(i),qx=cx+rx*dx,qy=cy+ry*dy,qz=rz*dz,tt=sst(-.08,-.165,qy);
+   qz*=1-.12*tt;qx-=.002*tt;
+   var nx=dx/rx,ny=dy/ry,nz=dz/rz,nl=Math.hypot(nx,ny,nz)||1,ds=0;nx/=nl;ny/=nl;nz/=nl;
+   for(k=0;k<FB.length;k++){var b=FB[k],m;for(m=0;m<(b[7]?2:1);m++){var bz=b[2]*(m?-1:1),ex=(qx-b[0])/b[3],ey=(qy-b[1])/b[4],ez=(qz-bz)/b[5];ds+=b[6]*Math.exp(-.5*(ex*ex+ey*ey+ez*ez))}}
+   ps.setXYZ(i,qx+nx*ds,qy+ny*ds,qz+nz*ds)
+  }
+  fg.computeVertexNormals();head.add(new T.Mesh(fg,mSkin));
+  oval(head,M(0xb8695d),.112,-.0925,0,.012,.0062,.030);
+  oval(head,M(0xc27468),.108,-.1035,0,.012,.0058,.026);
+  var mEw=M(0xece9e3),mIr=M(0x382920),mBr=M(0x33210f);
+  [-1,1].forEach(function(sg){
+   oval(head,mEw,.096,-.004,.037*sg,.016,.0095,.015);
+   oval(head,mIr,.107,-.004,.037*sg,.0075,.0078,.0078);
+   oval(head,mBr,.098,.024,.040*sg,.012,.0042,.021)
+  });
+ })();
  // v83: kształt jak w kaskach narciarskich/skokowych (uvex): jajowata kopuła, pełniejszy tył, rozszerzenie na karku, boki schodzące na uszy i policzki.
  function shellXYZ(az,polar){
   var front=Math.cos(az),sn=Math.sin(az),rad=Math.sin(polar),y0=.176*Math.cos(polar),
@@ -31840,16 +31856,19 @@ function mk3(CT,cv){
  }
  head.add(new T.Mesh(shell,mShell));
  oval(head,mHelm,-.053,-.054,0,.084,.107,.102);
- var rim=M(0x30343b),lens=new T.MeshPhongMaterial({color:0x6f93d4,specular:0xffffff,shininess:220,envMap:pssMirrorEnv(),reflectivity:.8,combine:T.MixOperation}),highlight=M(0x97bccb);
+ var gg=new T.Group();head.add(gg);var rim=M(0x30343b),lens=new T.MeshPhongMaterial({color:0x6f93d4,specular:0xffffff,shininess:220,envMap:pssMirrorEnv(),reflectivity:.8,combine:T.MixOperation}),highlight=M(0x97bccb);
  [-1,1].forEach(function(sign){
   oval(head,mHelm,-.046,-.014,.086*sign,.067,.085,.026);
-  oval(head,rim,-.024,.018,.107*sign,.087,.021,.009);
-  var rail=oval(head,rim,.077,.016,.064*sign,.073,.047,.047);
+  oval(gg,rim,-.024,.018,.107*sign,.087,.021,.009);
+  var rail=oval(gg,rim,.077,.016,.064*sign,.073,.047,.047);
   rail.rotation.y=sign*.5;
-  var glass=oval(head,lens,.083,.017,.067*sign,.073,.039,.043);glass.rotation.y=sign*.5;
-  var glint=oval(head,highlight,.118,.034,.062*sign,.023,.004,.014);glint.rotation.y=sign*.5;
+  var glass=oval(gg,lens,.083,.017,.067*sign,.073,.039,.043);glass.rotation.y=sign*.5;
+  var glint=oval(gg,highlight,.118,.034,.062*sign,.023,.004,.014);glint.rotation.y=sign*.5;
  });
- oval(head,rim,.127,.009,0,.019,.018,.027);
+ oval(gg,rim,.127,.009,0,.019,.018,.027);
+ var gUl=-1;
+ /* gogle: u=0 opuszczone na oczy, u=1 podniesione na kask (przy oczekiwaniu na belce i po lądowaniu) */
+ function setGog(u){var a=.30*u,c=Math.cos(a),sn=Math.sin(a),py=.017;gg.rotation.z=a;gg.position.set(-(c*0-sn*py)-.010*u,py-(c*py)+.046*u,0)}
  var gog=new T.Object3D();gog.position.set(.145,.014,0);head.add(gog);
   /* v82: gumka od gogli – pasek opasujący kask z tyłu (od zausznika gogli dookoła głowy), bez napisów */
   (function(){var pts=[],idx=[],nA=48,a0=52*Math.PI/180,a1=(360-52)*Math.PI/180,wd=.018,k,r;
@@ -32155,6 +32174,8 @@ function mk3(CT,cv){
   hip.position.copy(V(Hp[0],Hp[1],0));hip.quaternion.copy(tor.quaternion);
   head.position.copy(V(hd[0],hd[1],0));
   head.rotation.z=-p.ta*.28+joyW*.22;
+  var gU=0;try{if(WK)gU=1;else if(S.J&&!S.J.fall){if(o.phase==='sit'||S.t<S.J.tSit)gU=1-sm((S.t-(S.J.tSit-.5))/.5);else if(o.phase==='slide')gU=sm((S.t-S.J.tLand-1.0)/.6)}}catch(e){}
+  if(gU!==gUl){gUl=gU;setGog(gU)}
   neck.position.lerpVectors(V(Sh[0],Sh[1],0),head.position,.44);neck.quaternion.copy(tor.quaternion);
   bt1.position.copy(fA).add(new T.Vector3(.03,0,0));bt2.position.copy(fB).add(new T.Vector3(.03,0,0));shaftUpdate(0,fA,kA);shaftUpdate(1,fB,kB);
   skA.position.set(fA.x,0,zf);skB.position.set(fB.x,0,-zf);
