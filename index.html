@@ -1,6 +1,61 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><script>
+<head><script id="pss-ski-goggles">
+/* Gogle narciarskie jak na zdjęciu wzorcowym: jedna szeroka, zakrzywiona złota (lustrzana) szyba w grubej czarnej oprawie
+   z wycięciem na nos; opaska dochodzi do skroni. Geometria we współrzędnych głowy skoczka (x do przodu, y w górę, z na boki). */
+(function(){
+'use strict';
+window.PSS_makeGoggles=function(T,env){
+  var R=.139,CX=-.009,YC=.008,DF=.016,DL=.004,DB=-.012,PI=Math.PI;
+  function P(az,y,d){return[CX+(R+d)*Math.cos(az),y,(R+d)*Math.sin(az)]}
+  /* kontur: superelipsa z wycięciem na nos u dołu; zwraca [azymut, y] */
+  function loop(AZ,Ht,Hb,notch,N,n){
+    var pts=[],i;
+    for(i=0;i<N;i++){
+      var th=i/N*PI*2,c=Math.cos(th),s=Math.sin(th),xn=.5*c+.5*(c<0?-1:1)*Math.pow(Math.abs(c),2/n),yn=(s<0?-1:1)*Math.pow(Math.abs(s),2/n);
+      var y=yn>=0?YC+yn*Ht:YC+yn*Hb+notch*Math.exp(-Math.pow(xn/.27,2))*(-yn);
+      pts.push([xn*AZ,y]);
+    }
+    return pts;
+  }
+  var N=128,outer=loop(56*PI/180,.052,.056,.034,N,3.3),inner=loop(45*PI/180,.043,.045,.029,N,3.5);
+  function strip(A,dA,B,dB){
+    var pos=[],idx=[],i;
+    for(i=0;i<N;i++){var a=P(A[i][0],A[i][1],dA),b=P(B[i][0],B[i][1],dB);pos.push(a[0],a[1],a[2],b[0],b[1],b[2])}
+    for(i=0;i<N;i++){var j=(i+1)%N,a0=i*2,b0=i*2+1,a1=j*2,b1=j*2+1;idx.push(a0,a1,b0,b0,a1,b1)}
+    return{pos:pos,idx:idx};
+  }
+  function merge(parts){
+    var pos=[],idx=[],off=0;
+    parts.forEach(function(p){for(var i=0;i<p.pos.length;i++)pos.push(p.pos[i]);p.idx.forEach(function(k){idx.push(k+off)});off+=p.pos.length/3});
+    var g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;
+  }
+  var frameGeo=merge([strip(outer,DF,inner,DF),strip(outer,DF,outer,DB),strip(inner,DF,inner,DL)]);
+  /* szyba: siatka od środka do konturu wewnętrznego, gradient złoto-bursztynowy */
+  (function(){})();
+  var lp=[],lc=[],li=[],RING=5,j,i;
+  var cen=P(0,YC,DL);lp.push(cen[0],cen[1],cen[2]);lc.push(.85,.63,.29);
+  for(j=1;j<=RING;j++){
+    var rho=j/RING;
+    for(i=0;i<N;i++){
+      var az=inner[i][0]*rho,y=YC+(inner[i][1]-YC)*rho,q=P(az,y,DL),t=Math.max(0,Math.min(1,(y-(YC-.045))/.09));
+      lp.push(q[0],q[1],q[2]);lc.push(.70+.30*t,.46+.42*t,.10+.38*t);
+    }
+  }
+  for(i=0;i<N;i++){var k=(i+1)%N;li.push(0,1+i,1+k)}
+  for(j=1;j<RING;j++){for(i=0;i<N;i++){var k2=(i+1)%N,a=1+(j-1)*N+i,b=1+(j-1)*N+k2,c=1+j*N+i,d=1+j*N+k2;li.push(a,c,b,b,c,d)}}
+  var lensGeo=new T.BufferGeometry();lensGeo.setAttribute('position',new T.Float32BufferAttribute(lp,3));lensGeo.setAttribute('color',new T.Float32BufferAttribute(lc,3));lensGeo.setIndex(li);lensGeo.computeVertexNormals();
+  var frameMat=new T.MeshPhongMaterial({color:0x0e0f12,specular:0x2c2f36,shininess:28,side:T.DoubleSide});
+  var lensP={vertexColors:true,specular:0xfff2c0,shininess:220,side:T.DoubleSide};
+  if(env){lensP.envMap=env;lensP.reflectivity=.5;lensP.combine=T.MixOperation}
+  var lensMat=new T.MeshPhongMaterial(lensP);
+  var g=new T.Group();
+  g.add(new T.Mesh(frameGeo,frameMat));g.add(new T.Mesh(lensGeo,lensMat));
+  return g;
+};
+})();
+</script>
+<script>
 window.pssCupKey=function(r){
  if(r.majorKind||r.special||r.summer||r.phase==='summer'||r.seasonPhase==='summer'||/^(major|polish|tcs)/i.test(r.type||''))return '';
  const k=r.cat||r.level;
@@ -2857,12 +2912,8 @@ window.PSS_FLAGS={uri:uri,url:url,scan:scan,has:function(i){return !!D[String(i|
       var rimM=M(0x30343b),lens=M(0x456779),hi=M(0x97bccb);
       [-1,1].forEach(function(s){
         oval(head,mHelm,-.046,-.014,.086*s,.067,.085,.026);
-        oval(head,rimM,-.024,.018,.107*s,.087,.021,.009);
-        var rail=oval(head,rimM,.077,.016,.064*s,.073,.047,.047);rail.rotation.y=s*.5;
-        var gl=oval(head,lens,.083,.017,.067*s,.073,.039,.043);gl.rotation.y=s*.5;
-        var gt=oval(head,hi,.118,.034,.062*s,.023,.004,.014);gt.rotation.y=s*.5;
       });
-      oval(head,rimM,.127,.009,0,.019,.018,.027);
+      head.add(window.PSS_makeGoggles(T,null));
 
       /* ---- narty wbite w śnieg obok skoczka (blat zwrócony do +x) ---- */
       var SL=2.3;
@@ -31859,19 +31910,14 @@ function mk3(CT,cv){
  var gg=new T.Group();head.add(gg);var rim=M(0x30343b),lens=new T.MeshPhongMaterial({color:0x6f93d4,specular:0xffffff,shininess:220,envMap:pssMirrorEnv(),reflectivity:.8,combine:T.MixOperation}),highlight=M(0x97bccb);
  [-1,1].forEach(function(sign){
   oval(head,mHelm,-.046,-.014,.086*sign,.067,.085,.026);
-  oval(gg,rim,-.024,.018,.107*sign,.087,.021,.009);
-  var rail=oval(gg,rim,.077,.016,.064*sign,.073,.047,.047);
-  rail.rotation.y=sign*.5;
-  var glass=oval(gg,lens,.083,.017,.067*sign,.073,.039,.043);glass.rotation.y=sign*.5;
-  var glint=oval(gg,highlight,.118,.034,.062*sign,.023,.004,.014);glint.rotation.y=sign*.5;
  });
- oval(gg,rim,.127,.009,0,.019,.018,.027);
+ gg.add(window.PSS_makeGoggles(T,pssMirrorEnv()));
  var gUl=-1;
  /* gogle: u=0 opuszczone na oczy, u=1 podniesione na kask (przy oczekiwaniu na belce i po lądowaniu) */
- function setGog(u){var a=.30*u,c=Math.cos(a),sn=Math.sin(a),py=.017;gg.rotation.z=a;gg.position.set(-(c*0-sn*py)-.010*u,py-(c*py)+.046*u,0)}
+ function setGog(u){u=0;var a=.30*u,c=Math.cos(a),sn=Math.sin(a),py=.017;gg.rotation.z=a;gg.position.set(-(c*0-sn*py)-.010*u,py-(c*py)+.046*u,0)}
  var gog=new T.Object3D();gog.position.set(.145,.014,0);head.add(gog);
   /* v82: gumka od gogli – pasek opasujący kask z tyłu (od zausznika gogli dookoła głowy), bez napisów */
-  (function(){var pts=[],idx=[],nA=48,a0=52*Math.PI/180,a1=(360-52)*Math.PI/180,wd=.018,k,r;
+  (function(){var pts=[],idx=[],nA=48,a0=55*Math.PI/180,a1=(360-55)*Math.PI/180,wd=.018,k,r;
    for(k=0;k<=nA;k++){var az=a0+(a1-a0)*k/nA,cz=Math.cos(az),sz=Math.sin(az),back=Math.max(0,-cz),yc=.022-.026*back;
     for(r=0;r<2;r++){var y=yc+(r?wd:-wd),cp=Math.max(-1,Math.min(1,(y-.003)/.176)),q2=shellXYZ(az,Math.acos(cp));pts.push(-.009+(q2[0]+.009)*1.022,y,q2[2]*1.022)}
     if(k){var i0=(k-1)*2;idx.push(i0,i0+2,i0+1,i0+1,i0+2,i0+3)}}
@@ -32417,6 +32463,62 @@ function nhArch(c,x,z,span,col,txt,bg,fg){var T=THREE,g=c.gy(x,z),R=span/2,m=c.M
  c.reg.push({o:{position:new T.Vector3(x,g+R*.7,z),rotation:{x:0,y:0,z:0}},par:null,w:1.4,h:R*1.4,d:span,tag:c.tagGet()})}
 /* płot z flagami / tyczki wzdłuż zeskoku */
 function nhPoles(c,s0,s1,step,col,hh,zoff){for(var s=s0;s<s1;s+=step)[-1,1].forEach(function(sd){var x=X3(c,s),z=sd*(c.hw+(zoff==null?.6:zoff)),g=c.gy(x,z);c.bx(.1,hh,.1,c.M(0xe8edf2),x,g+hh/2,z);c.bx(.04,hh*.45,.7,c.M(col),x,g+hh*.78,z)})}
+
+/* ================= OSLO HOLMENKOLLEN HS134: stalowa kratownica jak na zdjęciu ================= */
+function oslLattice(c){
+ var T=THREE,V=function(x,y,z){return new T.Vector3(x,y,z)},mt=c.M(0xc9ced4),mt2=c.M(0xaab0b8),N=46,dep=3.3,off=.55,ZS=2.15,zs=[-ZS,ZS],P=[],i;
+ for(i=0;i<=N;i++){var t=.02+.975*i/N,p=c.inP(t),a=c.inAng(t);P.push({p:p,s:Math.sin(a),k:Math.cos(a)})}
+ function pt(j,z,d){var q=P[j];return V(q.p.x-q.s*d,q.p.y-q.k*d,z)}
+ mergeBeams(c,function(){
+  c.tag('beam');
+  zs.forEach(function(z){
+   for(i=0;i<N;i++){
+    c.beam(pt(i,z,off),pt(i+1,z,off),.2,mt);
+    c.beam(pt(i,z,off+dep),pt(i+1,z,off+dep),.28,mt);
+    c.beam(pt(i,z,off),pt(i+1,z,off+dep),.12,mt);
+    c.beam(pt(i,z,off+dep),pt(i+1,z,off),.12,mt);
+   }
+   for(i=0;i<=N;i+=2)c.beam(pt(i,z,off),pt(i,z,off+dep),.14,mt);
+  });
+  for(i=0;i<=N;i+=2)c.beam(pt(i,-ZS,off+dep),pt(i,ZS,off+dep),.16,mt2);
+  for(i=0;i<N;i+=4){var k2=Math.min(N,i+4);c.beam(pt(i,-ZS,off+dep),pt(k2,ZS,off+dep),.09,mt2);c.beam(pt(i,ZS,off+dep),pt(k2,-ZS,off+dep),.09,mt2)}
+  /* podpory: smukłe nogi z usztywnieniem */
+  [.26,.46,.66,.84,.96].forEach(function(tp){
+   var p=c.inP(tp),a=c.inAng(tp),bx=p.x-Math.sin(a)*(off+dep),by=p.y-Math.cos(a)*(off+dep),tops=[];
+   zs.forEach(function(z){var zz=z*1.45,g=footing(c,bx,zz,1.6,1.6,0x8a8d90);tops.push(g);c.beam(V(bx,by,z),V(bx,g,zz),.42,mt)});
+   var m=Math.max(2,Math.round((by-tops[0])/4.2));
+   for(var j=1;j<m;j++){var f=j/m,yy=tops[0]+(by-tops[0])*f,wz=ZS*(1.45-.45*f);c.beam(V(bx,yy,-wz),V(bx,yy,wz),.18,mt2)}
+   c.beam(V(bx,tops[0]+.6,-ZS*1.45),V(bx,by,ZS),.14,mt2);c.beam(V(bx,tops[0]+.6,ZS*1.45),V(bx,by,-ZS),.14,mt2);
+  });
+ });
+ c.tag('structure');
+ wallDeck(c,-1,0xd3d7dc,1.15);wallDeck(c,1,0xd3d7dc,1.15);
+}
+function oslTower(c){
+ var T=THREE,V=function(x,y,z){return new T.Vector3(x,y,z)},mt=c.M(0xc9ced4),mw=c.M(0xeceef0),x=c.T0.x-1.0,yT=c.T0.y,g=footing(c,x-2.6,0,7,6.6,0x8a8d90),ZS=2.15;
+ c.tag('frame');
+ /* nogi startowe: dwie pary słupów z krzyżowym stężeniem */
+ [-ZS,ZS].forEach(function(z){
+  var zz=z*1.2,xa=x-.2,xb=x-4.2;
+  c.beam(V(xa,yT-.6,z),V(xa,g,zz),.46,mt);c.beam(V(xb,yT-.6,z),V(xb,g,zz),.46,mt);
+  var m=Math.max(2,Math.round((yT-g)/4.5));
+  for(var j=0;j<m;j++){var y0=g+(yT-.6-g)*j/m,y1=g+(yT-.6-g)*(j+1)/m;c.beam(V(xa,y0,zz),V(xb,y1,zz),.13,mt);c.beam(V(xb,y0,zz),V(xa,y1,zz),.13,mt);c.beam(V(xa,y1,zz),V(xb,y1,zz),.16,mt)}
+ });
+ c.beam(V(x-.2,yT-.6,-ZS),V(x-.2,yT-.6,ZS),.22,mt);c.beam(V(x-4.2,yT-.6,-ZS),V(x-4.2,yT-.6,ZS),.22,mt);
+ c.tag('structure');
+ /* podest, słupki, skośny dach, szklana ściana z tyłu */
+ c.bx(5.6,.45,5.6,c.M(0x9aa0a6),x-2.2,yT-.3,0);
+ [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(function(q){c.bx(.2,3.5,.2,mt,x-2.2+q[0]*2.6,yT+1.7,q[1]*2.6)});
+ var rf=c.bx(6.4,.32,6.2,mw,x-2.2,yT+3.55,0);rf.rotation.z=-.16;
+ c.bx(.16,3.2,5.4,c.mats.glass,x-4.9,yT+1.4,0);
+ /* flaga Norwegii: czerwone pole, biały krzyż z niebieskim wnętrzem */
+ var fx=x-2.2,fy=yT+9.6;
+ c.beam(V(fx,yT+3.6,0),V(fx,yT+11.2,0),.1,c.mats.steel);
+ c.bx(.05,2.3,3.5,c.E(0xc8102e),fx,fy,1.8);
+ c.bx(.06,.62,3.5,c.E(0xffffff),fx,fy,1.8);c.bx(.06,2.3,.62,c.E(0xffffff),fx,fy,.95);
+ c.bx(.07,.32,3.5,c.E(0x00205b),fx,fy,1.8);c.bx(.07,2.3,.32,c.E(0x00205b),fx,fy,.95);
+}
+(function(){var O=HILLX.osl;if(!O)return;O.sky='grey';O.trees=2;O.clear=24;O.truss=oslLattice;O.tower=oslTower})();
 
 /* ================= HAKUBA K120 HS131 (Nagano 1998) ================= */
 function hakTower(c){var T=THREE,T0=c.T0,GL=c.M(0x2b4560),xt=T0.x+19,zt=-17,ft=footing(c,xt,zt,12,12,0x7a7d80),yb=c.inH(xt)+.35,H=yb+6.5-ft,conc=c.M(0x9d9892),dk=c.M(0x6f6c68),b,i;
