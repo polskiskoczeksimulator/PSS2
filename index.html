@@ -55510,7 +55510,7 @@ html.pss-wk-open{overflow:hidden;}
   function pctHtml(b,i){
     var S=window.__pssCardStats;if(!S)return '';
     var v=S.pct(b===4?5:b,i);
-    if(v==null)return '<span class="wk-pct-n">'+(S.state()==='err'?'—':'…')+'</span>';
+    if(v==null){var _st=S.state();if(_st==='idle'){try{S.load(function(){if(root&&root.classList.contains('show'))render();});}catch(e){}}return '<span class="wk-pct-n">'+((_st==='loading'||_st==='idle')?'…':'—')+'</span>';}
     var t=v>0&&v<0.1?'<0,1':(v>=10?String(Math.round(v)):(Math.round(v*10)/10).toLocaleString('pl-PL'));
     return '<b>'+t+'%</b> graczy ma tę kartę';
   }
@@ -57922,13 +57922,16 @@ function loadCardStats(cb){
   loading=true;cstate=cache?'ok':'loading';
   var keys=[];BOARD_N.forEach(function(n,b){for(var i=0;i<n;i++)keys.push(b+'_'+i)});
   (C.session()?C.getToken().catch(function(){return null}):Promise.resolve(null)).then(function(tok){
+    var tmo=function(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'))},ms)})])};
+    var one=function(k){return aggCount(C,{fieldFilter:{field:{fieldPath:'cardList'},op:'ARRAY_CONTAINS',value:{stringValue:k}}},tok)};
     var jobs=keys.map(function(k){
-      return aggCount(C,{fieldFilter:{field:{fieldPath:'cardList'},op:'ARRAY_CONTAINS',value:{stringValue:k}}},tok).then(function(n){return {k:k,n:n}});
+      return tmo(one(k),12000).catch(function(){return tmo(one(k),12000)}).then(function(n){return {k:k,n:n}},function(){return {k:k,n:null}});
     });
-    jobs.push(C.getDoc('stats/players',tok).then(function(d){return {k:'_total',n:C.fieldInt(d,'count')}}));
+    jobs.push(tmo(C.getDoc('stats/players',tok),12000).then(function(d){return {k:'_total',n:C.fieldInt(d,'count')}}));
     return Promise.all(jobs);
   }).then(function(rs){
-    var counts={},total=0;rs.forEach(function(r){if(r.k==='_total')total=r.n;else counts[r.k]=r.n});
+    var counts={},total=0,got=0;rs.forEach(function(r){if(r.k==='_total')total=r.n;else if(r.n!=null){counts[r.k]=r.n;got++}});
+    if(!got)throw new Error('brak danych');
     cache={t:Date.now(),counts:counts,total:total};cstate='ok';
   }).catch(function(){cstate=cache?'ok':'err'}).then(function(){
     loading=false;var l=cbs;cbs=[];l.forEach(function(f){try{f()}catch(e){}});
