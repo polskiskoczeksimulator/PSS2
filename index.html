@@ -64281,6 +64281,7 @@ window.PSS_NPCLOOK={gear:gear};
 @media(max-width:720px){#jv[data-tv-layout=malysz] #jvJ{right:2%}#jv[data-tv-layout=malysz] #jvRow{scale:.8;transform-origin:right bottom}}
 </style>
 <style id="pss-phone-css">
+.ph-opts{display:grid;gap:6px;padding-top:8px;border-top:1px solid #c9d8e6}.ph-opts small{font-size:11px;color:#526a80;text-align:center}.ph-opts button{all:unset;box-sizing:border-box;cursor:pointer;padding:9px 12px;border-radius:18px;background:#fff;border:1.5px solid #1d5fa8;color:#0f3d73;font-size:13px;font-weight:600;text-align:center}.ph-opts button:hover{background:#1d5fa8;color:#fff}.ph-opts button:focus-visible{outline:2px solid #b3202c}
 .ph-row u{display:block;text-decoration:none;font-size:10px;color:#526a80}#pssPhone footer,#pssPhoneBig footer{font-size:10px;color:#526a80;padding:8px;text-align:center}
 .ph-msg>small{display:block;font-size:10px;color:#526a80;margin-top:10px}.ph-detail .ph-msg p{margin:3px 0;width:fit-content;max-width:88%}.ph-msg.me{text-align:right}.ph-detail .ph-msg.me p{margin-left:auto;background:#1d5fa8;color:#fff;border-radius:16px 16px 4px 16px}
 .ph-send{display:flex;gap:6px;padding-top:6px}.ph-send input{flex:1;min-width:0;padding:9px 12px;border:1px solid #9db4c9;border-radius:20px;background:#fff;color:#10283f;font:inherit}.ph-send button{border:0;border-radius:20px;padding:0 14px;background:#b3202c;color:#fff;font:700 13px inherit;cursor:pointer}
@@ -64403,11 +64404,11 @@ function fromResult(p,r){
   const team=f.filter(x=>x.nation==='POL'&&!x.player).sort((a,b)=>a.rank-b.rank).map(x=>{const q=grade(r,x);return [x.name,x.rank+'. miejsce, ocena '+(q?q.txt:'–')]});
   let ch=add('p|'+k,'Prezes',say,t+3*HOUR,{grade:g.txt,v:g.v,facts:[['Zawody',where],['Miejsce',g.rank+'. z '+g.n],['Twój OVR',g.ovr],['Oczekiwane miejsce','ok. '+g.exp+'.']],team});
   const m=mates(p),mate=m.length&&m[h%m.length];
-  if(mate&&(rank<=3||g.v>=5))ch=add('m|'+k,mate,fresh(['Leciałeś jak szybowiec!','Trener aż podskoczył na wieży.','Dobra, teraz zdradź swój sekret.','Takie skoki to ja rozumiem!','Autokar wraca dziś w świetnym humorze.','Ale odpaliłeś! Stawiasz dziś kolację 😄','Widziałem Twoje skoki. Szacun!','Kto Ci smarował narty?! Gratulacje!'],''),t+HOUR)||ch;
-  else if(mate&&h%3===0)ch=add('m|'+k,mate,fresh(['Grasz wieczorem w karty?','Pożyczysz smar na jutro?','Widziałeś, jak dziś kręciło na buli?','Kto dziś niesie narty? Bo na pewno nie ja.','Masz nagranie swojego drugiego skoku?','Śniadanie o ósmej, nie zaśpij.','Jak Ci się dziś skakało?','Idziesz jutro na siłownię?','Głowa do góry, przed nami kolejny konkurs.'],''),t+HOUR)||ch;
-  if(rank<=3||g.v<2.5||h%5<2)ch=add('r|'+k,h>>3&1?'Tata':'Mama',g.v>=4?fresh(['Tata nagrał cały konkurs i puszcza go sąsiadom.','Ciocia mówi, że od zawsze wiedziała!','Piękny skok! Aż mi herbata wystygła.','W sklepie wszyscy o Tobie pytają.','Synku, oglądaliśmy! Jesteśmy z Ciebie dumni ❤️','Brawo! Babcia już obdzwoniła całą rodzinę.'],''):g.v>=3?fresh(['Oglądaliśmy. Pamiętaj o czapce!','Solidnie. Kiedy wracasz do domu?','Babcia pyta, czy nie marzniesz.','Krok po kroku, Synku.','Ładnie skakałeś. Zjadłeś coś ciepłego?','Dobrze było. Zadzwoń, jak będziesz wolny.'],''):fresh(['Jeden konkurs niczego nie przekreśla.','Upiekę szarlotkę, od razu będzie lepiej.','Odpocznij i nie czytaj komentarzy.','Nie martw się, i tak Cię kochamy. Wracaj bezpiecznie.','Raz wiatr pomaga, raz nie. Trzymaj się!'],''),t+2*HOUR)||ch;
-  if(h%6===1)ch=add('o|'+k,'Olcia',fresh(['Mam już siedem plastronów. Ósmy byłby od Ciebie!','Cześć, mistrzu! Zgadnij, o co chcę zapytać…','Wymienię plastron na paczkę żelków. Uczciwa oferta!','Śniło mi się, że dałeś mi plastron. To znak!','Hejka! Oddasz mi plastron z dzisiaj? Proooszę 🥺','Masz może jakiś wolny plastron? Brakuje mi do kolekcji!','Jeden plastronik… jeden! Nikt nie zauważy 🙏'],''),t+4*HOUR)||ch;
-  if(h%7===2)ch=add('b|'+k,'Tomek Byrt',fresh(['Obieram śliwki. Jak skończę, idziemy na balety!','Mam dwa kilo śliwek do obrania. Wpadasz pomóc?','Znalazłem lokal z parkietem jak rozbieg. Idziemy?','Kadra idzie tańczyć, brakuje tylko Ciebie.','Dziś karaoke! Szykuj głos.','Masz dobre odbicie, sprawdźmy je na parkiecie.','Młody, w sobotę balety! Wchodzisz?','Po konkursie idziemy potańczyć. Nie daj się prosić!','Parkiet sam się nie wytańczy. Idziesz?'],''),t+5*HOUR)||ch;
+  if(mate&&(rank<=3||g.v>=5))ch=add('m|'+k,mate,fresh(['Leciałeś jak szybowiec!','Trener aż podskoczył na wieży.','Dobra, teraz zdradź swój sekret.','Takie skoki to ja rozumiem!','Autokar wraca dziś w świetnym humorze.','Ale odpaliłeś! Stawiasz dziś kolację 😄','Widziałem Twoje skoki. Szacun!','Kto Ci smarował narty?! Gratulacje!'],''),t+HOUR,{topic:'cheer'})||ch;
+  else if(mate&&h%3===0)ch=add('m|'+k,mate,fresh(['Grasz wieczorem w karty?','Pożyczysz smar na jutro?','Widziałeś, jak dziś kręciło na buli?','Kto dziś niesie narty? Bo na pewno nie ja.','Masz nagranie swojego drugiego skoku?','Śniadanie o ósmej, nie zaśpij.','Jak Ci się dziś skakało?','Idziesz jutro na siłownię?','Głowa do góry, przed nami kolejny konkurs.'],''),t+HOUR,{topic:'chat'})||ch;
+  if(rank<=3||g.v<2.5||h%5<2)ch=add('r|'+k,h>>3&1?'Tata':'Mama',g.v>=4?fresh(['Tata nagrał cały konkurs i puszcza go sąsiadom.','Ciocia mówi, że od zawsze wiedziała!','Piękny skok! Aż mi herbata wystygła.','W sklepie wszyscy o Tobie pytają.','Synku, oglądaliśmy! Jesteśmy z Ciebie dumni ❤️','Brawo! Babcia już obdzwoniła całą rodzinę.'],''):g.v>=3?fresh(['Oglądaliśmy. Pamiętaj o czapce!','Solidnie. Kiedy wracasz do domu?','Babcia pyta, czy nie marzniesz.','Krok po kroku, Synku.','Ładnie skakałeś. Zjadłeś coś ciepłego?','Dobrze było. Zadzwoń, jak będziesz wolny.'],''):fresh(['Jeden konkurs niczego nie przekreśla.','Upiekę szarlotkę, od razu będzie lepiej.','Odpocznij i nie czytaj komentarzy.','Nie martw się, i tak Cię kochamy. Wracaj bezpiecznie.','Raz wiatr pomaga, raz nie. Trzymaj się!'],''),t+2*HOUR,{topic:'result'})||ch;
+  if(h%6===1)ch=add('o|'+k,'Olcia',fresh(['Mam już siedem plastronów. Ósmy byłby od Ciebie!','Cześć, mistrzu! Zgadnij, o co chcę zapytać…','Wymienię plastron na paczkę żelków. Uczciwa oferta!','Śniło mi się, że dałeś mi plastron. To znak!','Hejka! Oddasz mi plastron z dzisiaj? Proooszę 🥺','Masz może jakiś wolny plastron? Brakuje mi do kolekcji!','Jeden plastronik… jeden! Nikt nie zauważy 🙏'],''),t+4*HOUR,{topic:'plastron'})||ch;
+  if(h%7===2)ch=add('b|'+k,'Tomek Byrt',fresh(['Obieram śliwki. Jak skończę, idziemy na balety!','Mam dwa kilo śliwek do obrania. Wpadasz pomóc?','Znalazłem lokal z parkietem jak rozbieg. Idziemy?','Kadra idzie tańczyć, brakuje tylko Ciebie.','Dziś karaoke! Szykuj głos.','Masz dobre odbicie, sprawdźmy je na parkiecie.','Młody, w sobotę balety! Wchodzisz?','Po konkursie idziemy potańczyć. Nie daj się prosić!','Parkiet sam się nie wytańczy. Idziesz?'],''),t+5*HOUR,{topic:'party'})||ch;
   const T=['F','E','D','C','B','A','S'],i=p.sponsor?T.indexOf(p.sponsor.tier):-1,list=i>=0&&(window.sponsorCatalog||{})[T[i+1]];
   if(list&&data.agentSeason!==p.season&&h%25===3){const it=list[h%list.length];data.agentSeason=p.season;data.pin={season:p.season,name:it[0],tier:T[i+1],colors:[it[1],it[2]]};
     ch=add('i|'+k,'Agent','Mam dobre wieści: firma '+it[0]+' (tier '+T[i+1]+') pyta o Ciebie. Ich oferta będzie czekać przy podpisywaniu najbliższej umowy.',t+6*HOUR)||ch}
@@ -64422,7 +64423,7 @@ function sync(){
   if(k!==key){
     key=k;data=get(k)||(res.length<=3&&get(fresh));
     if(!data){data={seen:{},msgs:[]};res.slice(0,-6).forEach(r=>['p|','m|','r|','a|','o|','b|','i|'].forEach(x=>data.seen[x+r.id]=1));
-      add('hello','Mama','Powodzenia w karierze! Pamiętaj o czapce i dzwoń do nas.',compDate(p,p.season,1)-10*DAY)}
+      add('hello','Mama','Powodzenia w karierze! Pamiętaj o czapce i dzwoń do nas.',compDate(p,p.season,1)-10*DAY,{topic:'hello'})}
     ch=true;view=null;closeBig();
   }
   res.slice(-30).forEach(r=>{
@@ -64498,10 +64499,55 @@ function answer(who,q){
   if(lines[1]&&t.length>25)out+=' '+fresh(lines[1].split('|'),who);
   return out.replace(/\{(\w+)\}/g,(m,k)=>vars[k]).replace(/Synku/g,who==='Tata'?'synu':'Synku');
 }
-function send(){
-  const i=$('#pssPhoneBig input'),q=i&&i.value.trim();if(!q||!view)return;
-  const who=view,t=(data.msgs.length?data.msgs[data.msgs.length-1].t:Date.now())+2*6e4,n=Date.now();
-  i.value='';add('me|'+n,who,q,t,{me:true,read:true});const back=answer(who,q);if(back)add('re|'+n,who,back,t+3*6e4,{read:true});save();draw();
+/* odpowiedzi do wyboru: etykieta, klucz; klucz zaczynający się od ! ma osobną obsługę */
+const OPTS={
+ hello:[['Dzięki, mamo!','thanks'],['Zadzwonię wieczorem.','call'],['Odwal się.','!rude']],
+ cheer:[['Dzięki, stary!','thanks'],['No to kolacja na Tobie!','joke'],['To tylko szczęście.','modest'],['Spadaj.','!rude']],
+ chat:[['Wszystko okej, a u Ciebie?','fine'],['Padam ze zmęczenia.','tired'],['Skoczymy razem na siłownię?','gym'],['Daj mi spokój.','!rude']],
+ result:[['Dzięki, wszystko dobrze.','fine'],['Trochę mnie to dobiło.','sad'],['Tęsknię za Wami.','miss'],['Nie wtrącaj się.','!rude']],
+ plastron:[['Dobra, dostaniesz jeden.','yes'],['Nie ma mowy.','no'],['Zastanowię się.','maybe'],['Odczep się.','!rude']],
+ party:[['Wchodzę!','yes'],['Nie, mam trening.','no'],['A co teraz robisz?','plums'],['Spadaj.','!rude']],
+ more:[['Dzięki, do usłyszenia.','bye'],['A co u Ciebie?','whatsup'],['Muszę kończyć.','bye'],['Zamknij się.','!rude']],
+ sorry:[['Przepraszam, poniosło mnie.','!sorry'],['Nie zamierzam przepraszać.','!rude']]};
+/* odpowiedzi rozmówców: rodzice | kolega z kadry | Olcia | Tomek Byrt */
+const RESP={
+ thanks:['Nie ma za co, kochanie.|Cieszymy się Twoim szczęściem.','Spoko, od tego jest kadra.|Należało się!'],
+ call:['Będziemy czekać przy telefonie. ❤️|Dzwoń, kiedy tylko możesz.'],
+ joke:['','Haha, niech będzie! Ale pizza, nie stek.|Stawiam, ale tylko herbatę 😄'],
+ modest:['','Szczęście? Takie skoki nie biorą się ze szczęścia.|Skromność też jest sportowa, ale to była klasa.'],
+ fine:['Cieszymy się. Pamiętaj o ciepłym obiedzie!|To dobrze, Synku. Dbaj o siebie.','U mnie spokojnie. Trenujemy dalej.|Okej, tylko plecy dają o sobie znać.'],
+ tired:['','Odpocznij. Nawet najlepsi potrzebują regeneracji.|Ja też padam. Połóżmy się dziś wcześniej.'],
+ gym:['','Jasne, jutro po śniadaniu. Ty bierzesz hantle, ja matę.|Pewnie, tylko bez ścigania się z trenerem.'],
+ sad:['Rozumiemy, Synku. Jeden zły dzień niczego nie przekreśla.|Głowa do góry. Zjedz coś dobrego i prześpij się.'],
+ miss:['My też tęsknimy. Dom na Ciebie czeka.|Przyjedź, jak tylko będzie okazja. Upiekę szarlotkę.'],
+ yes:['','','JEJ! Jesteś najlepszy! Podpisz go jeszcze ✍️|Dziękuję!!! Już robię miejsce na ścianie.','Super! Weź wygodne buty, DJ już czeka.|Zapisuję Cię na listę: sobota, dwudziesta.'],
+ no:['','','No weeeź… Zapytam po następnym konkursie.|Smuteczek. Ale się nie poddaję!','Trening, trening… Raz można się rozerwać. Zaproszenie nadal aktualne.|Okej, sportowcu. Następnym razem nie odpuszczę.'],
+ maybe:['','','Czekam z nadzieją! Plastron i ja jesteśmy cierpliwi.|Pomyśl szybko, bo kolekcja czeka 🥺'],
+ plums:['','','','Obieram śliwki, trzecie wiadro. Jak skończę, idziemy na balety!|Śliwki same się nie obiorą. Wpadasz pomóc?'],
+ bye:['Dobrej nocy, kochanie. Pa!|Trzymaj się ciepło, do usłyszenia.','Do zobaczenia na skoczni.|Nara, do jutra!','Pa! Pamiętaj o plastronie!|Papa, mistrzu!','Do soboty!|Na razie, młody!'],
+ whatsup:['U nas po staremu. Tata odśnieża, ja piekę ciasto.|Dobrze, tylko pusto bez Ciebie.','Smaruję narty i słucham muzyki.|Układam plan treningowy na tydzień.','Porządkuję kolekcję. Jednego plastronu wciąż brakuje…|Układam playlistę na sobotę.','Obieram śliwki i układam playlistę na sobotę.|Siedzę w kuchni i obieram śliwki. Poważna sprawa.']};
+const NEXT={thanks:'more',call:'more',joke:'more',modest:'more',fine:'more',tired:'more',gym:'more',sad:'more',miss:'more',whatsup:'more'};
+function topicOf(m){if(m.me)return null;if(m.topic!==undefined)return m.topic;const p=m.id.slice(0,2);return m.id==='hello'?'hello':{'m|':'chat','r|':'result','o|':'plastron','b|':'party'}[p]||null}
+function getOpts(who){
+  if(BOSS.includes(who))return [];
+  if(data.mad&&data.mad[who]>0)return OPTS.sorry;
+  const l=data.msgs.filter(m=>m.who===who),last=l[l.length-1],t=last&&topicOf(last);
+  return t&&OPTS[t]||[];
+}
+function optsHtml(v){
+  if(BOSS.includes(v))return '';const o=getOpts(v);
+  return o.length?'<div class="ph-opts"><small>Wybierz odpowiedź:</small>'+o.map((x,i)=>'<button type="button" data-opt="'+i+'">'+esc(x[0])+'</button>').join('')+'</div>':'<div class="ph-opts"><small>Czekasz na nową wiadomość.</small></div>';
+}
+function choose(i){
+  const who=view,o=getOpts(who)[i];if(!who||!o)return;
+  const last=data.msgs.length?data.msgs[data.msgs.length-1].t:Date.now(),t=last+2*6e4,n=Date.now(),pi=who==='Mama'||who==='Tata'?0:who==='Olcia'?2:who==='Tomek Byrt'?3:1;
+  add('me|'+n,who,o[0],t,{me:true,read:true});
+  let back='',topic=null;data.mad=data.mad||{};
+  if(o[1]==='!rude'){const c=data.mad[who]||0;data.mad[who]=c+1;back=c>=2?'':fresh(RUDE[c?'second':'first'][pi].split('|'),who)}
+  else if(o[1]==='!sorry'){delete data.mad[who];back=fresh(RUDE.sorry[pi].split('|'),who);topic='more'}
+  else{const r=RESP[o[1]]||[],line=r[pi]||r.find(x=>x)||'Okej.';back=fresh(line.split('|'),who);topic=NEXT[o[1]]||null}
+  if(back)add('re|'+n,who,back,t+3*6e4,{read:true,topic});
+  save();draw();
 }
 window.pssPinSponsor=function(p){
   const x=data&&data.pin;if(!x||!Array.isArray(p.sponsorOffers)||Number(p.season)<x.season)return;
@@ -64518,7 +64564,7 @@ function screen(big){
   const bar='<div class="ph-bar">'+(v?'<button type="button" data-back aria-label="Wróć">←</button>':'')+'<strong>'+esc(v||'Wiadomości')+'</strong>'+(big?'<button type="button" data-x aria-label="Zamknij telefon">✕</button>':'')+'</div>';
   let body;
   if(v){let l=data.msgs.filter(m=>m.who===v);if(v==='Prezes')l=l.reverse();
-    body='<div class="ph-detail">'+l.map(bubble).join('')+'</div>'+(BOSS.includes(v)?'':'<div class="ph-send"><input maxlength="200" placeholder="Napisz wiadomość" aria-label="Wiadomość"><button type="button" data-send>Wyślij</button></div>')}
+    body='<div class="ph-detail">'+l.map(bubble).join('')+'</div>'+optsHtml(v)}
   else{const last={};data.msgs.forEach(m=>last[m.who]=m);
     body='<div class="ph-list">'+Object.values(last).sort((a,b)=>b.t-a.t).map(m=>'<button type="button" class="ph-row'+(data.msgs.some(x=>x.who===m.who&&!x.read)?' new':'')+'" data-id="'+esc(m.who)+'">'+av(m.who)+'<span><b>'+esc(m.who)+'</b><em>'+(m.me?'Ty: ':'')+(m.grade?'Ocena '+m.grade+'. ':'')+esc(m.text)+'</em><u>'+when(m.t)+'</u></span></button>').join('')+'<footer>Fikcja na potrzeby gry: te osoby niczego takiego nie napisały.</footer></div>'}
   return '<div class="ph-notch"></div>'+bar+body;
@@ -64539,8 +64585,8 @@ function init(){
   (money.closest('aside')||money.parentNode.parentNode).appendChild(box);
   const o=document.createElement('div');o.id='pssPhoneBig';o.hidden=true;o.innerHTML='<div class="ph" role="dialog" aria-modal="true" aria-label="Telefon"></div>';document.body.appendChild(o);
   box.addEventListener('click',e=>{const r=e.target.closest('[data-id]');if(r)open(r.dataset.id)});
-  o.addEventListener('click',e=>{const r=e.target.closest('[data-id]');if(r)open(r.dataset.id);else if(e.target.closest('[data-send]'))send();else if(e.target.closest('[data-x]')){closeBig();draw()}else if(e.target.closest('[data-back]')){view=null;draw()}});
-  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('#pssPhoneBig input'))send();if(e.key==='Escape'&&!o.hidden){closeBig();draw()}});
+  o.addEventListener('click',e=>{const r=e.target.closest('[data-id]');if(r)open(r.dataset.id);else if(e.target.closest('[data-opt]'))choose(+e.target.closest('[data-opt]').dataset.opt);else if(e.target.closest('[data-x]')){closeBig();draw()}else if(e.target.closest('[data-back]')){view=null;draw()}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!o.hidden){closeBig();draw()}});
   sync();setInterval(sync,1500);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
