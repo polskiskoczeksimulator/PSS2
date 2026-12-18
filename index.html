@@ -24656,7 +24656,7 @@ CN.push('Ale to był konkurs, emocje do samego końca!','Wiatr znowu rozdawał k
 const svgBase=photoSvg;
 photoSvg=function(kind){const S=window.pssShot,a=ARTICLES.find(x=>x.id===ACTIVE)||{};
  const order=kind==='podium'?['podium','flight','hill']:kind==='flight'?['flight','hill']:['hill','flight','podium'];
- for(const k of order){const l=S?S.get(k,a.course):[];if(l.length){let h=0;for(const c of String(ACTIVE))h=(h*31+c.charCodeAt(0))>>>0;return '<img alt="Kadr 3D z gry" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover" src="'+l[h%l.length]+'">'}}
+ for(const k of order){const l=S?S.get(k,a.course,a.preview):[];if(l.length){let h=0;for(const c of String(ACTIVE))h=(h*31+c.charCodeAt(0))>>>0;return '<img alt="Kadr 3D z gry" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover" src="'+l[h%l.length]+'">'}}
  return svgBase(kind)};
 const buildBase=buildArticles;
 buildArticles=function(LP){
@@ -24667,8 +24667,23 @@ buildArticles=function(LP){
    title:f[0].name+' wygrywa konkurs ('+where+')',
    body:['Zwycięzcą zawodów ('+(r.competition||'')+', '+where+') został '+f[0].name+'. Na podium znaleźli się także: '+f.slice(1,3).map(x=>x.name).join(' i ')+'.',
     (me?LP.name+' zakończył rywalizację na '+me.rank+'. miejscu. ':'')+(pl.length?'Miejsca Polaków: '+pl.map(x=>x.name+' ('+x.rank+'.)').join(', ')+'.':'')]}});
+ const nx=((LP&&LP.seasonCalendar)||[])[LP&&LP.simulationCursor||0],c=nx&&nx.course;
+ if(c){const t=nx.date?new Date(new Date(nx.date+'T10:00')-2*864e5):new Date(),day=nx.date?new Date(nx.date+'T12:00').toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'}):'';
+  news.unshift({id:'pre'+c[0]+(nx.date||''),preview:true,course:c[0],dept:'przeglad',nation:'POL',photo:'hill',t:+t,date:t.toLocaleDateString('pl-PL',{weekday:'short',day:'numeric',month:'long'}),
+   title:'Zapowiedź zawodów: '+c[0],
+   body:['Najbliższy konkurs w kalendarzu odbędzie się na skoczni: '+c[0]+(Number(c[2])?' (punkt K: '+c[2]+' m)':'')+'.'+(day?' Termin: '+day+'.':''),'Na grafice widać obiekt, na którym zawodnicy będą walczyć o punkty. Czy '+LP.name+' stanie na starcie, okaże się przed konkursem.']})}
  return news.concat(buildBase(LP));
 };
+let preparing=false;
+async function prepareShots(LP){
+ const S=window.pssShot;if(!S||preparing)return;preparing=true;
+ const redraw=ok=>{if(ok&&document.getElementById('pssNetOverlay').classList.contains('show'))open_(ACTIVE)};
+ try{await new Promise(r=>setTimeout(r,50));
+  const c=((LP.seasonCalendar||[])[LP.simulationCursor||0]||{}).course,lr=(LP.careerResults||[]).slice(-1)[0];
+  if(c)redraw(await S.hill(c[0],Number(c[2]),Number(c[3])||Math.round(c[2]*1.1)));
+  if(lr){redraw(await S.hill(lr.course,Number(lr.k),Number(lr.hs)||Math.round(lr.k*1.1)));redraw(await S.podium(lr))}
+ }catch(e){console.warn('kadry',e)}preparing=false;
+}
 function openOverlay(){
  ensureDom();if(document.getElementById('playerName'))document.getElementById('pssNetOverlay').style.setProperty('--gf',getComputedStyle(document.getElementById('playerName')).fontFamily);
  ensureDom();
@@ -24676,8 +24691,7 @@ function openOverlay(){
  ARTICLES=buildArticles(LP);
  document.getElementById('pssNetOverlay').classList.add('show');
  open_(ARTICLES[0]&&ARTICLES[0].id);
- const lr=((LP&&LP.careerResults)||[]).slice(-1)[0];
- if(lr&&window.pssShot)setTimeout(()=>window.pssShot.hill(lr.course,lr.k,lr.hs||Math.round(lr.k*1.1)).then(ok=>{if(ok)open_(ACTIVE)}),50);
+ prepareShots(LP);
 }
 function close(){const o=document.getElementById('pssNetOverlay');if(o)o.classList.remove('show')}
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='pssNetOpenBtn')openOverlay()});
@@ -32669,6 +32683,7 @@ function v3check(R,G,label,withCam){var hw=R.hw,xEnd=G.xEnd/U3,B=R.reg.filter(fu
   rep.notes.push('kamery: '+camHit+'/'+camN+' klatek w bryle ('+(100*camHit/camN).toFixed(1)+'%), pod terenem: '+camBelow);if(camHit/camN>.05)add('kamery',(100*camHit/camN).toFixed(1)+'% klatek wewnątrz brył')}
  rep.notes.push('kolizje surowe (>3 cm): '+rawK+'; z tego węzły belek ≤35 cm: '+nodeK+', pier ≤50 cm: '+pierK);rep.raw={kolizje:rawK,wezly:nodeK,pier:pierK};rep.notes.push('pary SAT: '+pairs+'; pogoda: '+R.WX.tod+'/'+R.WX.w);return rep}
 function v3print(rep){var ks=Object.keys(rep.errors),tot=0;console.group('Walidator 3D: '+rep.name+' ('+rep.boxes+' brył)');if(!ks.length)console.log('BŁĘDY: 0');ks.forEach(function(k){tot+=rep.errors[k].length;console.log('BŁĘDY '+k+': '+rep.errors[k].length);rep.errors[k].slice(0,6).forEach(function(m){console.log('   '+m)})});rep.notes.forEach(function(n){console.log(n)});console.groupEnd();rep.total=tot;return rep}
+window.pssV3={path:v3path,cams:function(){return cameras}};
 function v3run(name,K,HS,ty,summer){var cv=document.createElement('canvas'),G=buildGeo(K,HS,ty),R=mk3({G:G,res:{course:name},summer:!!summer},cv),rep=v3check(R,G,name+' HS'+HS+(summer?' (lato)':' (zima)'),true);try{R.dispose()}catch(e){}return rep}
 /* ===== NOWE SKOCZNIE 3D: Hakuba HS131, Akureyri HS300, Hinzenbach HS90, Örnsköldsvik HS100 (+ pociągi z Biegun Truck Simulator) ===== */
 HILL3.push({id:'hak',re:/hakuba|nagano/i,hs:[131]},{id:'aku',re:/akur?eyri|akuryeri/i,hs:[300]},{id:'hzb',re:/hinzenbach/i,hs:[90]},{id:'orn',re:/[oö]rnsk[oö]ldsvik|ornskoldsvik/i,hs:[100]});
@@ -64278,26 +64293,41 @@ window.PSS_NPCLOOK={gear:gear};
 <script id="pss-shots">
 (function(){
 let P={flight:[],podium:[],hill:[]},db=null,n=0;
-try{const q=indexedDB.open('pssPhotos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>{db=q.result;const g=db.transaction('p').objectStore('p').get('all');g.onsuccess=()=>{const o=g.result||{};for(const k in P)P[k]=P[k].concat(o[k]||[]).slice(0,12)}}}catch(e){}
+try{const q=indexedDB.open('pssPhotos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>{db=q.result;const g=db.transaction('p').objectStore('p').get('all');g.onsuccess=()=>{const o=g.result||{};for(const k of ['flight','podium','hill'])P[k]=P[k].concat(o[k]||[]).slice(0,12);P.hill=P.hill.filter(x=>x.v===2);P.podiumFor=o.podiumFor}}}catch(e){}
 function keep(kind,el){const c=document.createElement('canvas');c.width=640;c.height=360;
   const w=el.width,h=el.height,cw=Math.min(w,h*16/9),ch=cw*9/16;c.getContext('2d').drawImage(el,(w-cw)/2,(h-ch)/2,cw,ch,0,0,640,360);
   P[kind].unshift(c.toDataURL('image/jpeg',.75));P[kind].length=Math.min(P[kind].length,12);
   if(db)try{db.transaction('p','readwrite').objectStore('p').put(P,'all')}catch(e){}}
+function save(){if(db)try{db.transaction('p','readwrite').objectStore('p').put(P,'all')}catch(e){}}
 function view(render,rn,sc,cam,pos,look,kind){const c=cam.clone();c.fov=38;c.position.set(...pos);c.lookAt(...look);c.updateProjectionMatrix();render(sc,c);keep(kind,rn.domElement)}
 window.pssShot={
- wrap(rn,G,U){const render=rn.render.bind(rn);let last=0,born=Date.now(),pods=0,jumper=null;
+ wrap(rn,G,U){const render=rn.render.bind(rn);rn.pssRaw=render;rn.pssGeo={G,U};let last=0,born=Date.now(),pods=0,jumper=null;
   rn.render=function(sc,cam){render(sc,cam);try{const now=Date.now();if(now-last<900||!rn.domElement.width)return;
     if(!G){if(now-born>2500&&pods<4){last=now;const a=[[0,2.6,10],[6,2.4,7],[-6,3.2,7],[2.5,1.4,5.5]][pods++];view(render,rn,sc,cam,a,[0,1.4,0],'podium');render(sc,cam)}return}
     if(!jumper)sc.traverse(o=>{if(!jumper&&o.userData.movingJumper)jumper=o});if(!jumper)return;
     const p=jumper.position,ground=x=>-G.yAtX(x*U)/U;if(p.x<3||p.y-ground(p.x)<1.2)return;last=now;
     const d=[[0,.4,9],[7,-1,5],[-6,2.5,6],[3,-2,-8],[1,6,5]][n++%5],cx=p.x+d[0];
     view(render,rn,sc,cam,[cx,Math.max(p.y+d[1],ground(cx)+1),p.z+d[2]],[p.x,p.y+.3,p.z],'flight');render(sc,cam)}catch(e){}}},
- async hill(name,K,HS){if(P.hill.some(x=>x.name===name)||!window.PSS3D||!K||!HS)return false;
-  try{const info=await window.PSS3D.preview(name,K,HS,K>=170?'fly':'large',{w:960,h:540,pos:[60,10,90],look:[40,-20,0]});const R=window.__pv,x=info.xEnd,render=R.rn.render.bind(R.rn);
-   for(const [a,b] of [[[.45,0,1],[.35,-.2,0]],[[1.3,-.2,.45],[.2,-.1,0]],[[.9,.55,-.6],[.35,-.3,0]],[[-.45,.35,.5],[.4,-.3,0]]]){
-    view(render,R.rn,R.sc,R.cam,a.map(v=>v*x),b.map(v=>v*x),'hill');P.hill[0]={name,src:P.hill[0]}}
-   if(db)db.transaction('p','readwrite').objectStore('p').put(P,'all');R.rn.domElement.remove();R.rn.dispose();return true}catch(e){console.warn('kadry skoczni',e);return false}},
- get(kind,name){if(kind==='hill'||kind==='crowd'){const h=P.hill.filter(x=>x.src);const m=h.filter(x=>x.name===name);return (m.length?m:h).map(x=>x.src)}return P[kind]||[]}
+ async hill(name,K,HS){if(!name||!K||!window.PSS3D||P.hill.some(x=>x.name===name&&x.v===2))return false;
+  try{const info=await window.PSS3D.preview(name,K,HS,K>=170?'fly':'large',{w:960,h:540,pos:[60,10,90],look:[40,-20,0]});
+   const R=window.__pv,{G,U}=R.rn.pssGeo,raw=R.rn.pssRaw,end=info.xEnd,x0=info.T0[0],y0=info.T0[1],y1=-G.yAtX(end*U)/U;
+   /* kamera celuje w środek całej skoczni: od szczytu rozbiegu do wybiegu */
+   const mid=[(x0+end)/2,(y0+y1)/2,0],d=Math.max(end-x0,(y0-y1)*1.78)/2/.612*1.12,fog=R.sc.fog;R.sc.fog=null;
+   const shots=[[.1,.3,1],[.65,.35,.68],[.4,.75,.53],[-.1,.45,-.89]];
+   for(const v of shots){view(raw,R.rn,R.sc,R.cam,v.map((k,i)=>mid[i]+k*d),mid,'hill');P.hill[0]={name,v:2,src:P.hill[0]}}
+   /* skoczek w locie: gra ustawia go tak jak w prawdziwym skoku */
+   const V=window.pssV3;if(V){const pts=V.path(G,R,HS*.95).filter(q=>q.t>q.J.tTake+q.J.Tf*.2&&q.t<q.J.tTake+q.J.Tf*.85);
+    [[0,.3,8],[6,-1,5],[-5,2,6],[2,-1.5,-7]].forEach((o,i)=>{const q=pts[Math.floor((i+.5)*pts.length/4)];if(!q)return;
+     R.render({nat:'POL',t:q.t,dt:1/30,pl:q.pl,J:q.J,view:V.cams()[0]});let j=null;R.sc.traverse(m=>{if(!j&&m.userData.movingJumper)j=m});if(!j)return;
+     const p=j.position;view(raw,R.rn,R.sc,R.cam,[p.x+o[0],p.y+o[1],p.z+o[2]],[p.x,p.y+.3,p.z],'flight')})}
+   R.sc.fog=fog;save();R.rn.domElement.remove();R.rn.dispose();return true}catch(e){console.warn('kadry skoczni',e);document.querySelectorAll('body>canvas[style*="2147483647"]').forEach(c=>c.remove());return false}},
+ /* dekoracja odtworzona w tle, żeby zrobić kadry podium */
+ podium(r){return new Promise(done=>{const top=(r&&r.allRows||r&&r.rows||[]).filter(a=>a.rank>=1).sort((a,b)=>a.rank-b.rank).slice(0,3);
+  if(top.length<3||r.teams||P.podiumFor===r.id||window.__pssPod||!window.PSS_JV)return done(false);
+  window.PSS_JV.podium({res:r,summer:false},top.map((a,i)=>({place:i+1,row:a,bib:i+1})),()=>{},{});
+  const ov=window.__pssPod;if(!ov)return done(false);ov.style.visibility='hidden';ov.style.pointerEvents='none';
+  setTimeout(()=>{const b=ov.querySelector('.pskip');if(b)b.click();P.podiumFor=r.id;save();done(true)},9000)})},
+ get(kind,name,exact){if(kind==='hill'||kind==='crowd'){const h=P.hill.filter(x=>x.src);const m=h.filter(x=>x.name===name);return (m.length||exact?m:h).map(x=>x.src)}return P[kind]||[]}
 };
 })();
 </script>
@@ -64362,7 +64392,7 @@ function fromResult(p,r){
   else if(mate&&h%3===0)ch=add('m|'+k,mate,fresh(['Grasz wieczorem w karty?','Pożyczysz smar na jutro?','Widziałeś, jak dziś kręciło na buli?','Kto dziś niesie narty? Bo na pewno nie ja.','Masz nagranie swojego drugiego skoku?','Śniadanie o ósmej, nie zaśpij.','Jak Ci się dziś skakało?','Idziesz jutro na siłownię?','Głowa do góry, przed nami kolejny konkurs.'],''),t+HOUR)||ch;
   if(rank<=3||g.v<2.5||h%5<2)ch=add('r|'+k,h>>3&1?'Tata':'Mama',g.v>=4?fresh(['Tata nagrał cały konkurs i puszcza go sąsiadom.','Ciocia mówi, że od zawsze wiedziała!','Piękny skok! Aż mi herbata wystygła.','W sklepie wszyscy o Tobie pytają.','Synku, oglądaliśmy! Jesteśmy z Ciebie dumni ❤️','Brawo! Babcia już obdzwoniła całą rodzinę.'],''):g.v>=3?fresh(['Oglądaliśmy. Pamiętaj o czapce!','Solidnie. Kiedy wracasz do domu?','Babcia pyta, czy nie marzniesz.','Krok po kroku, Synku.','Ładnie skakałeś. Zjadłeś coś ciepłego?','Dobrze było. Zadzwoń, jak będziesz wolny.'],''):fresh(['Jeden konkurs niczego nie przekreśla.','Upiekę szarlotkę, od razu będzie lepiej.','Odpocznij i nie czytaj komentarzy.','Nie martw się, i tak Cię kochamy. Wracaj bezpiecznie.','Raz wiatr pomaga, raz nie. Trzymaj się!'],''),t+2*HOUR)||ch;
   if(h%6===1)ch=add('o|'+k,'Olcia',fresh(['Mam już siedem plastronów. Ósmy byłby od Ciebie!','Cześć, mistrzu! Zgadnij, o co chcę zapytać…','Wymienię plastron na paczkę żelków. Uczciwa oferta!','Śniło mi się, że dałeś mi plastron. To znak!','Hejka! Oddasz mi plastron z dzisiaj? Proooszę 🥺','Masz może jakiś wolny plastron? Brakuje mi do kolekcji!','Jeden plastronik… jeden! Nikt nie zauważy 🙏'],''),t+4*HOUR)||ch;
-  if(h%7===2)ch=add('b|'+k,'Tomek Byrt',fresh(['Znalazłem lokal z parkietem jak rozbieg. Idziemy?','Kadra idzie tańczyć, brakuje tylko Ciebie.','Dziś karaoke! Szykuj głos.','Masz dobre odbicie, sprawdźmy je na parkiecie.','Młody, w sobotę balety! Wchodzisz?','Po konkursie idziemy potańczyć. Nie daj się prosić!','Parkiet sam się nie wytańczy. Idziesz?'],''),t+5*HOUR)||ch;
+  if(h%7===2)ch=add('b|'+k,'Tomek Byrt',fresh(['Obieram śliwki. Jak skończę, idziemy na balety!','Mam dwa kilo śliwek do obrania. Wpadasz pomóc?','Znalazłem lokal z parkietem jak rozbieg. Idziemy?','Kadra idzie tańczyć, brakuje tylko Ciebie.','Dziś karaoke! Szykuj głos.','Masz dobre odbicie, sprawdźmy je na parkiecie.','Młody, w sobotę balety! Wchodzisz?','Po konkursie idziemy potańczyć. Nie daj się prosić!','Parkiet sam się nie wytańczy. Idziesz?'],''),t+5*HOUR)||ch;
   const T=['F','E','D','C','B','A','S'],i=p.sponsor?T.indexOf(p.sponsor.tier):-1,list=i>=0&&(window.sponsorCatalog||{})[T[i+1]];
   if(list&&data.agentSeason!==p.season&&h%25===3){const it=list[h%list.length];data.agentSeason=p.season;data.pin={season:p.season,name:it[0],tier:T[i+1],colors:[it[1],it[2]]};
     ch=add('i|'+k,'Agent','Mam dobre wieści: firma '+it[0]+' (tier '+T[i+1]+') pyta o Ciebie. Ich oferta będzie czekać przy podpisywaniu najbliższej umowy.',t+6*HOUR)||ch}
@@ -64398,6 +64428,7 @@ const N=t=>t.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-
 function fresh(list,who){data.used=data.used||[];const free=list.filter(x=>!data.used.includes(who+x));const r=(free.length?free:list)[Math.floor(Math.random()*(free.length||list.length))];data.used.push(who+r);data.used=data.used.slice(-250);return r}
 /* wzorzec, rodzina, kolega, Olcia, Tomek; warianty rozdzielone znakiem | */
 const TALK=[
+['sliwk','Śliwki? Przywieź, zrobię powidła.|O, śliwki! Tata już szykuje słoiki.','Byrt znowu obiera śliwki? Klasyk.|Nie pytaj mnie o śliwki, to działka Tomka.','Śliwki wymienię na plastron.|Tomek obiecał mi kompot.','Obieram śliwki. Już trzecie wiadro!|Śliwki same się nie obiorą. Pomożesz?'],
 ['plastron|koszulk|numer startow|autograf','Plastron? Jeden oprawimy i powiesimy w salonie!|Te plastrony zajmują już pół szafy, ale przywoź.','Olcia znowu poluje? Pilnuj torby!|Mój już zgarnęła. Teraz pora na Ciebie.','Tak, plastron! Ten z dzisiaj będzie idealny.|Z podpisem i datą, dobrze? Zbieram porządnie.|Obiecaj, że nie oddasz go nikomu innemu!','Plastron zostaw w pokoju, na parkiecie się nie przyda.|Olcia już pytała, czy masz zapasowy.'],
 ['balet|imprez|potancz|domowk|dyskotek|wyjsc|wyjdz','Baw się dobrze, ale wróć o rozsądnej porze.|Najpierw sen i śniadanie, potem tańce.','Tomek znów organizuje? Idę, jeśli trener nie zobaczy.|Ja odpadam, rano mam siłownię.','Balety? A plastron weźmiesz dla mnie przy okazji?|Mogę iść, jeśli będzie dobra muzyka.','Sobota, dwudziesta. Buty do tańca, nie skokówki!|DJ już zamówiony, brakuje tylko Ciebie.|Wracamy przed północą, słowo sportowca.'],
 ['jak (ci|mi|poszlo|wypadl)|wynik|konkurs|miejsc|skok|skacz','Widzieliśmy: {wynik}. Dla nas i tak jesteś mistrzem.|Tata analizował powtórki. {wynik} to nie koniec świata ani kariery.','{wynik}. Na progu wyglądało to całkiem nieźle.|U mnie różnie, ale Twój wynik widziałem: {wynik}.|Spóźniasz odbicie o włos, ale reszta gra.','Słyszałam: {wynik}. A plastron z tych zawodów gdzie?','Wynik wynikiem, a po zawodach się tańczy!'],
@@ -64412,15 +64443,15 @@ const TALK=[
 ['kocham|tesknie|buziak|sciskam','My Ciebie też, bardzo. ❤️|Tęsknimy. Przyjedź, gdy tylko będziesz mógł.','Ej, nie rozklejaj się w busie. 😄','Ooo! To może w dowód sympatii plastron?','Też Cię lubię. Widzimy się na baletach!'],
 ['dzie+k|dzieki|dzieki','Nie ma za co, kochanie.|Zawsze możesz na nas liczyć.','Spoko, od tego jest kadra.|Nie ma sprawy!','To ja dziękuję (z góry, za plastron).','Podziękujesz na parkiecie.'],
 ['glup|idiot|spadaj|zamknij|nienawidz|kurw|chuj','Tak się do nas nie mówi. Ochłoń i napisz jeszcze raz.','Ej, spokojnie. Co się stało?','Auć. Nieładnie. Teraz należą mi się dwa plastrony.','Uuu, ktoś tu potrzebuje przewietrzyć głowę.'],
-['^(tak|jasne|ok|dobra|okej|pewnie|spoko|moge|bede|ide|dam)','To dobrze. Trzymam Cię za słowo.|Cieszę się!','No i git.|To jesteśmy umówieni.','JEJ! Trzymam za słowo!|Super, już robię miejsce na ścianie.','I to rozumiem!|Zapisuję Cię na listę.'],
-['^(nie|nigdy|raczej nie)','Dlaczego? Coś się dzieje?|No dobrze, nie naciskam.','Szkoda, ale rozumiem.|Jak wolisz.','No weeeź, proooszę!|Zapytam po następnym konkursie.','Następnym razem nie odpuszczę.|Sportowiec się znalazł!'],
-['co (tam|u|slychac|robisz)|jak (sie masz|tam|zyjesz|leci)','U nas po staremu. Tata odśnieża, ja piekę ciasto. A u Ciebie?|Dobrze, tylko pusto bez Ciebie.','Smaruję narty i słucham muzyki. Ty?|Leci. Czekam na {dalej}.','Porządkuję kolekcję. Jednego miejsca wciąż brakuje…','Układam playlistę na sobotę. A Ty?'],
+['^(tak|jasne|ok|dobra|okej|pewnie|spoko|moge|bede|ide|dam)\\b','To dobrze. Trzymam Cię za słowo.|Cieszę się!','No i git.|To jesteśmy umówieni.','JEJ! Trzymam za słowo!|Super, już robię miejsce na ścianie.','I to rozumiem!|Zapisuję Cię na listę.'],
+['^(nie|nigdy|raczej nie)\\b','Dlaczego? Coś się dzieje?|No dobrze, nie naciskam.','Szkoda, ale rozumiem.|Jak wolisz.','No weeeź, proooszę!|Zapytam po następnym konkursie.','Następnym razem nie odpuszczę.|Sportowiec się znalazł!'],
+['co (tam|u|slychac|robisz)|jak (sie masz|tam|zyjesz|leci)','U nas po staremu. Tata odśnieża, ja piekę ciasto. A u Ciebie?|Dobrze, tylko pusto bez Ciebie.','Smaruję narty i słucham muzyki. Ty?|Leci. Czekam na {dalej}.','Porządkuję kolekcję. Jednego miejsca wciąż brakuje…','Obieram śliwki i układam playlistę na sobotę. A Ty?|Siedzę w kuchni i obieram śliwki. Poważna sprawa.'],
 ['czesc|hej|siema|witaj|dzien dobry|elo|yo\\b','Cześć, Synku! Jak się czujesz?|Halo, halo! Miło, że piszesz.','Siema! Co tam?|No cześć! Jak nogi po treningu?','Hejka! Masz coś dla mnie? 👀','Siemanko! Gotowy na sobotę?'],
 ['dobranoc|pa\\b|narazie|na razie|do zobaczenia|lece','Dobranoc, śpij dobrze.|Pa, odezwij się jutro!','Do jutra na skoczni.|Nara!','Papa! Pamiętaj o plastronie!','Do soboty!']];
 const OTHER={q:['Hm, muszę się zastanowić. A co Ty o tym sądzisz?|Dobre pytanie. Opowiedz mi więcej.|Nie wiem na pewno, ale pomożemy Ci to ustalić.','Ciężko powiedzieć. Zapytaj trenera, a potem mi zdradź.|Może tak, może nie. Czemu pytasz?|Pogadamy o tym w busie.','Nie wiem! Wiem tylko, że chcę plastron.|Odpowiem za jeden plastron 😏','Na trzeźwą głowę nie odpowiem. Żartuję, pytaj jeszcze raz.|Zapytaj na parkiecie, tam myślę lepiej.'],
 s:['Nie do końca rozumiem. Napiszesz inaczej?|Hm, o co dokładnie chodzi?','Nie łapię. Możesz jaśniej?|Czekaj, co masz na myśli?','Eee… nie rozumiem. Chodzi o plastron?|Napisz po ludzku, bo się pogubiłam.','Nie ogarniam. Jeszcze raz?|Co? Muzyka gra mi za głośno, napisz jaśniej.']};
 /* wyzwiska: osoba się obraża, przy kolejnych przestaje odpisywać, aż do przeprosin */
-const INSULT=/spierd|wypierd|odpierd|pierdol sie|jeb ?sie|odwal|spadaj|zamknij|morda|debil|idiot|kretyn|frajer|szmat|dziwk|cwel|zjeb|pajac|dupek|palant|smiec|gnoj|lajz|przyglup|glupi|chuju|huju|\bty (chuj|kurw|cip)|nienawidze cie/;
+const INSULT=/spierd|wypierd|odpierd|pierdol sie|jeb ?sie|odwal|spadaj|zamknij|morda|debil|idiot|kretyn|frajer|szmat|dziwk|cwel|zjeb|pajac|dupek|palant|smiec|gnoj|lajz|przyglup|glupi|chuju|huju|\bty (chuj|kurw|cip)|nienawidze cie|pizd|zlamas|chuj zlaman|(jestes|\bty) .{0,15}(chuj|huj|kurw|cip)|gowno (jestes|wiesz|umiesz)/;
 const FAMILY=/(twoj[aei]?j?|twoim) (star|mam|matk|ojc|siostr|bab|dziewczyn|zon)|obciag|ssij/;
 /* kolejno: rodzina, kolega, Olcia, Tomek */
 const RUDE={
@@ -64429,14 +64460,16 @@ const RUDE={
  second:['Dość. Porozmawiamy, jak przeprosisz.','Skończyłem. Przeproś albo nie pisz.','Nie odpisuję, dopóki nie przeprosisz.','Zapraszam na balety dopiero po przeprosinach.'],
  cold:['Czekam na przeprosiny.','Najpierw przeproś.','Nie. Przeprosiny.','Sorry, ale najpierw przeproś.'],
  sorry:['No dobrze, przyjmujemy. Powiedz, co się dzieje.','Dobra, było, minęło. Ale więcej tak nie rób.','Okej, wybaczam… za jeden plastron 😏','Luz, zgoda. Stawiasz sok.'],
+ gossip:['Skąd Ty bierzesz takie historie? To nieprawda i nie powtarzaj tego.|Kto Ci takich bzdur naopowiadał?','Ej, nie rozsiewaj plotek. To poważne oskarżenia.|Bzdura. Nie pisz takich rzeczy.','Co?! Nieprawda! Nie wymyślaj.|To zmyślone i wcale nie śmieszne.','Stary, to nieprawda. Takich plotek nie puszczaj w obieg.|Bzdury. Siedzę spokojnie i obieram śliwki, a Ty mi tu takie rzeczy.'],
  swear:['Bez przekleństw, proszę. Co się stało?','Uuu, grubo. Co jest?','Ale słownictwo! Co się dzieje?','Spokojnie, mów, co Cię tak wkurzyło.']};
 function rude(who,i,t){
   data.mad=data.mad||{};const n=data.mad[who]||0,say=k=>fresh(RUDE[k][i].split('|'),who);
   const fam=FAMILY.test(t);
   if(fam||INSULT.test(t)){data.mad[who]=n+(fam?2:1);return n>=2?'':fam?say('family'):n?say('second'):say('first')}
   if(/przepras|przeprosin|sorry|sory|wybacz|przegial/.test(t)&&n){delete data.mad[who];return say('sorry')}
-  if(n>=2)return say('cold');
-  if(/kurw|chuj|pierdol|(?<!za)jeb/.test(t))return say('swear');
+  if(n)return say('cold');
+  if(/aliment|zbrzuch|w ciazy|pijak|po pijaku|doping|cpun|zlodziej|krad|zdradz/.test(t))return say('gossip');
+  if(/kurw|chuj|pierdol|gown|(?<!za)jeb/.test(t))return say('swear');
   return null;
 }
 function answer(who,q){
